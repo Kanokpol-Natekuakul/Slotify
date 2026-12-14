@@ -14,7 +14,11 @@ async function shrink(file: File) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(image.width * scale)
   canvas.height = Math.round(image.height * scale)
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const context = canvas.getContext('2d')!
+  // JPEG ไม่มีความโปร่งใส ถ้าไม่ถมพื้นก่อน ส่วนโปร่งใสจะกลายเป็นสีดำ
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('อ่านรูปไม่ได้'))), 'image/jpeg', 0.82))
 }
 
