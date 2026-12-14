@@ -16,6 +16,10 @@ docker compose up -d --build
 
 ค่า default เป็นของเครื่อง dev เท่านั้น และ payment เป็นตัวจำลองที่ผู้ใช้กดจ่ายเองได้ ห้ามนำไปเปิดใช้บน server จริง
 
+## Deploy
+
+ดู [docs/DEPLOY.md](docs/DEPLOY.md) สำหรับเอาขึ้นแพ็กเกจฟรีไว้โชว์
+
 ## พัฒนา
 
 ต้องมี Node 24, Docker และ pnpm (`corepack enable --install-directory ~/.local/bin pnpm`)
