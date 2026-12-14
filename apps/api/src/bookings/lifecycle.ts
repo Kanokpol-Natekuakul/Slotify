@@ -1,10 +1,10 @@
-import type { SessionUser } from '@slotify/shared'
+import { checkInWindow, type SessionUser } from '@slotify/shared'
 import { and, eq, notExists, sql } from 'drizzle-orm'
 import { bookings, invoices, outboxMessages, paymentTransactions } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { AppError } from '../errors'
 import { enqueue } from '../jobs/outbox'
-import { cancellationPenalty, CHECK_IN_EARLY_MINUTES, NO_SHOW_AFTER_MINUTES } from './rules'
+import { cancellationPenalty } from './rules'
 import { transition, type Tx } from './state'
 
 const notFound = () => new AppError(404, 'NOT_FOUND', 'Booking not found')
@@ -63,9 +63,8 @@ export async function checkIn({ db, clock }: AppDeps, id: string, staff: Session
   const now = clock()
   await db.transaction(async (tx) => {
     const booking = await lockBooking(tx, id)
-    const earliest = booking.startsAt.getTime() - CHECK_IN_EARLY_MINUTES * 60_000
-    const latest = Math.min(booking.startsAt.getTime() + NO_SHOW_AFTER_MINUTES * 60_000, booking.endsAt.getTime())
-    if (now.getTime() < earliest || now.getTime() > latest) {
+    const { from, to } = checkInWindow(booking.startsAt, booking.endsAt)
+    if (now < from || now > to) {
       throw new AppError(409, 'OUTSIDE_CHECK_IN_WINDOW', 'Check-in is not open for this booking')
     }
     await transition(tx, { booking, to: 'CHECKED_IN', actorId: staff.id, reason: 'checked in', now })

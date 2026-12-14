@@ -1,10 +1,10 @@
 import { formatBaht, type Booking } from '@slotify/shared'
 import Link from 'next/link'
-import { Badge } from '../../components/badge'
-import { CancelDialog } from '../../components/cancel-dialog'
-import { myBookings } from '../../lib/rooms'
-import { bookingStatusLabel, invoiceStatusLabel } from '../../lib/status'
-import { dayShort, span } from '../../lib/time'
+import { Badge } from '../../../components/badge'
+import { CancelDialog } from '../../../components/cancel-dialog'
+import { myBookings } from '../../../lib/rooms'
+import { bookingStatusLabel, invoiceStatusLabel } from '../../../lib/status'
+import { dayShort, span } from '../../../lib/time'
 
 const tabs = [
   { key: 'upcoming', label: 'กำลังจะมาถึง', match: (b: Booking) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' },

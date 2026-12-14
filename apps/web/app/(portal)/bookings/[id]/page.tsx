@@ -1,11 +1,11 @@
 import { booking, bookingEvent, formatBaht } from '@slotify/shared'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
-import { Badge } from '../../../components/badge'
-import { CancelDialog } from '../../../components/cancel-dialog'
-import { apiGet } from '../../../lib/api'
-import { bookingStatusLabel, invoiceStatusLabel } from '../../../lib/status'
-import { clock, dayShort, span } from '../../../lib/time'
+import { Badge } from '../../../../components/badge'
+import { CancelDialog } from '../../../../components/cancel-dialog'
+import { apiGet } from '../../../../lib/api'
+import { bookingStatusLabel, invoiceStatusLabel } from '../../../../lib/status'
+import { clock, dayShort, span } from '../../../../lib/time'
 import { PaymentPanel } from './payment-panel'
 
 const reasons: Record<string, string> = {

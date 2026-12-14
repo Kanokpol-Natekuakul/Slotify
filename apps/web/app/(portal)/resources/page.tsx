@@ -1,10 +1,10 @@
 import { bangkokTime, formatBaht, formatMinute, resource, resourceTypes } from '@slotify/shared'
 import { Zap } from 'lucide-react'
 import Link from 'next/link'
-import { apiGet } from '../../lib/api'
-import { availability, myBookings, roomDay, typeInfo } from '../../lib/rooms'
-import { toneClass } from '../../lib/status'
-import { pickDate, today } from '../../lib/time'
+import { apiGet } from '../../../lib/api'
+import { availability, myBookings, roomDay, typeInfo } from '../../../lib/rooms'
+import { toneClass } from '../../../lib/status'
+import { pickDate, today } from '../../../lib/time'
 
 export default async function ResourcesPage({ searchParams }: { searchParams: Promise<{ date?: string; type?: string }> }) {
   const query = await searchParams

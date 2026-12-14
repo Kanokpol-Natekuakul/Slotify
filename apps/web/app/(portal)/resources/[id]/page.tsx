@@ -2,11 +2,11 @@ import { bangkokTime, formatBaht, formatMinute, MAX_PENDING_PER_MEMBER, resource
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Calendar } from '../../../components/calendar'
-import { SlotPicker } from '../../../components/slot-picker'
-import { apiGet, currentUser } from '../../../lib/api'
-import { myBookings, roomDay, typeInfo } from '../../../lib/rooms'
-import { dayLong, pickDate, today } from '../../../lib/time'
+import { Calendar } from '../../../../components/calendar'
+import { SlotPicker } from '../../../../components/slot-picker'
+import { apiGet, currentUser } from '../../../../lib/api'
+import { myBookings, roomDay, typeInfo } from '../../../../lib/rooms'
+import { dayLong, pickDate, today } from '../../../../lib/time'
 
 interface Props {
   params: Promise<{ id: string }>

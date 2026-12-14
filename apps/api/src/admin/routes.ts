@@ -1,9 +1,9 @@
-import { rateRuleInput, resourceInput } from '@slotify/shared'
-import { asc, eq } from 'drizzle-orm'
+import { rateRuleInput, resourceInput, type AdminInvoice } from '@slotify/shared'
+import { asc, desc, eq, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { requireRole } from '../auth/guard'
-import { rateRules, resources } from '../db/schema'
+import { bookings, invoices, paymentTransactions, rateRules, resources, users } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { AppError, isPgError } from '../errors'
 
@@ -28,6 +28,38 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AppDeps) {
     async (admin) => {
       admin.addHook('preHandler', async (request) => {
         await requireRole(deps, request, ['admin'])
+      })
+
+      /** บิลล่าสุดพร้อมเงินที่เข้าออกและ payload ที่เก็บไว้ admin เท่านั้นเพราะ payload ของ gateway จริงมีข้อมูลลูกค้า */
+      admin.get('/invoices', async (): Promise<AdminInvoice[]> => {
+        const rows = await db
+          .select({ booking: bookings, invoice: invoices, resourceName: resources.name, name: users.name, email: users.email })
+          .from(invoices)
+          .innerJoin(bookings, eq(bookings.id, invoices.bookingId))
+          .innerJoin(resources, eq(resources.id, bookings.resourceId))
+          .innerJoin(users, eq(users.id, bookings.userId))
+          .orderBy(desc(invoices.createdAt))
+          .limit(100)
+        const moves = rows.length
+          ? await db
+              .select()
+              .from(paymentTransactions)
+              .where(inArray(paymentTransactions.bookingId, rows.map((r) => r.booking.id)))
+              .orderBy(asc(paymentTransactions.id))
+          : []
+        return rows.map(({ booking, invoice, resourceName, name, email }) => ({
+          bookingId: booking.id,
+          customer: { name, email },
+          resourceName,
+          startsAt: booking.startsAt.toISOString(),
+          bookingStatus: booking.status,
+          total: invoice.total,
+          penalty: invoice.penalty,
+          status: invoice.status,
+          transactions: moves
+            .filter((m) => m.bookingId === booking.id)
+            .map((m) => ({ type: m.type, amount: m.amount, externalTxId: m.externalTxId, at: m.createdAt.toISOString(), payload: m.rawPayload })),
+        }))
       })
 
       admin.get('/resources', () => db.select().from(resources).orderBy(asc(resources.name)))

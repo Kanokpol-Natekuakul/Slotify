@@ -55,6 +55,7 @@ export const adminResource = z.object({
   openMinute: z.number(),
   closeMinute: z.number(),
   isActive: z.boolean(),
+  type: z.enum(['ROOM', 'MEETING', 'EQUIPMENT']),
 })
 export type AdminResource = z.infer<typeof adminResource>
 

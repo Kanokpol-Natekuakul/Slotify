@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-import { apiSend } from '../../lib/client'
+import { apiSend } from '../../../lib/client'
 
 export function LoginForm() {
   const router = useRouter()
@@ -25,7 +25,7 @@ export function LoginForm() {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="card mx-auto grid w-full max-w-sm gap-3" onSubmit={submit}>
       {mode === 'register' && (
         <label>
           ชื่อ
@@ -47,7 +47,7 @@ export function LoginForm() {
         />
       </label>
       {error && <p className="error">{error}</p>}
-      <button disabled={busy}>{mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}</button>
+      <button className="btn btn-primary" disabled={busy}>{mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}</button>
       <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
         {mode === 'login' ? 'ยังไม่มีบัญชี' : 'มีบัญชีแล้ว'}
       </button>

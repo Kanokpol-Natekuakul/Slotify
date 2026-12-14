@@ -68,9 +68,12 @@
   h2 { font-size: 1.1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
   a { color: var(--brand); }
   input, select, button { border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); padding: 0.4rem 0.75rem; }
+  label { min-width: 0; }
+  label input:not([type="checkbox"], [type="radio"]), label select { width: 100%; min-width: 0; }
   button:not(:disabled) { cursor: pointer; }
   button:disabled { opacity: 0.55; }
   label { display: grid; gap: 0.25rem; }
+  table { border-collapse: collapse; }
   th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .tabular, table, time { font-variant-numeric: tabular-nums; }
@@ -83,9 +86,4 @@
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); color: var(--ink); padding: 0.4rem 0.85rem; text-decoration: none; font-weight: 500; }
   .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
   .badge { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 999px; padding: 0 0.6rem; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
-  /* หน้า staff และ admin ยังใช้คลาสเดิม จะเปลี่ยนในรอบถัดไป */
-  form.stack { display: grid; gap: 0.75rem; max-width: 22rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem; }
-  .cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); padding: 0; list-style: none; }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); }
-  .scroll { overflow-x: auto; }
 }

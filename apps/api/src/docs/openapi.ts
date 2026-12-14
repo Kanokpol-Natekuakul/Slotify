@@ -29,6 +29,7 @@ export const routeDocs: Record<string, RouteDoc> = {
   'POST /api/bookings': { summary: 'จอง', body: createBookingRequest },
   'GET /api/bookings': { summary: 'การจองของฉัน' },
   'GET /api/bookings/:id': { summary: 'รายละเอียดการจอง' },
+  'GET /api/admin/invoices': { summary: 'บิลและการรับคืนเงินล่าสุด (admin)' },
   'GET /api/bookings/:id/history': { summary: 'ประวัติสถานะของการจอง' },
   'POST /api/bookings/:id/cancel': { summary: 'ยกเลิก คิดค่าปรับตามเวลาที่เหลือ' },
   'POST /api/bookings/:id/checkout': { summary: 'ขอลิงก์ชำระเงิน' },

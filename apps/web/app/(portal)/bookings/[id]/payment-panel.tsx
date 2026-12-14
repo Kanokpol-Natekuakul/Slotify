@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { apiSend } from '../../../lib/client'
+import { apiSend } from '../../../../lib/client'
 
 export function PaymentPanel({ bookingId, dueAt }: { bookingId: string; dueAt: string }) {
   const router = useRouter()
