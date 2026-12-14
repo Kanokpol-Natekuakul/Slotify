@@ -15,15 +15,19 @@ export async function createTestApp() {
   const database = createDb(config.DATABASE_URL)
   /** เวลาที่เทสกำหนดเอง 2027-01-10 09:00 เวลาไทย */
   const time = { now: new Date('2027-01-10T02:00:00Z') }
-  const deps = { ...database, config, clock: () => time.now, payments: mockProvider }
+  const sent: string[] = []
+  const notifier = { send: async (text: string) => void sent.push(text) }
+  const deps = { ...database, config, clock: () => time.now, payments: mockProvider, notifier }
   const app = await buildApp(deps)
 
   return {
     app,
     deps,
     time,
+    sent,
     db: database.db,
     async reset() {
+      sent.length = 0
       await database.db.execute(sql`truncate table users, resources, bookings, rate_rules, webhook_events, outbox_messages restart identity cascade`)
     },
     async close() {

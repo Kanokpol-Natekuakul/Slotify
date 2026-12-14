@@ -4,6 +4,7 @@ import Fastify, { type FastifyServerOptions } from 'fastify'
 import { registerCsrfCheck } from './auth/csrf'
 import { registerAdminRoutes } from './admin/routes'
 import { registerAuthRoutes } from './auth/routes'
+import { registerLifecycleRoutes } from './bookings/lifecycle-routes'
 import { registerBookingRoutes } from './bookings/routes'
 import type { AppDeps } from './deps'
 import { registerErrorHandling } from './errors'
@@ -24,6 +25,7 @@ export async function buildApp(deps: AppDeps, options: FastifyServerOptions = {}
   registerResourceRoutes(app, deps)
   registerBookingRoutes(app, deps)
   registerAdminRoutes(app, deps)
+  registerLifecycleRoutes(app, deps)
   await registerPaymentRoutes(app, deps)
 
   return app

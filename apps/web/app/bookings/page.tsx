@@ -1,5 +1,6 @@
 import { booking, formatBaht, formatDateTime } from '@slotify/shared'
 import Link from 'next/link'
+import { ActionButton } from '../../components/action-button'
 import { apiGet } from '../../lib/api'
 
 export default async function BookingsPage() {
@@ -30,8 +31,16 @@ export default async function BookingsPage() {
                   <td>{formatDateTime(b.startsAt)}</td>
                   <td>{formatDateTime(b.endsAt)}</td>
                   <td>{formatBaht(b.invoice.total)}</td>
-                  <td>{b.status}</td>
-                  <td>{b.status === 'PENDING' && <Link href={`/pay/${b.id}`}>จ่ายเงิน</Link>}</td>
+                  <td>
+                    {b.status}
+                    {b.invoice.penalty > 0 && ` (ค่าปรับ ${formatBaht(b.invoice.penalty)})`}
+                  </td>
+                  <td>
+                    {b.status === 'PENDING' && <Link href={`/pay/${b.id}`}>จ่ายเงิน </Link>}
+                    {(b.status === 'PENDING' || b.status === 'CONFIRMED') && (
+                      <ActionButton path={`/api/bookings/${b.id}/cancel`} label="ยกเลิก" confirm="ยกเลิกการจองนี้? ถ้าเหลือไม่ถึง 24 ชั่วโมง มีค่าปรับ 50%" />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
