@@ -1,0 +1,59 @@
+import { sql } from 'drizzle-orm'
+import { buildApp } from '../src/app'
+import { hashPassword } from '../src/auth/password'
+import { loadConfig } from '../src/config'
+import { createDb } from '../src/db/client'
+import { resources, users } from '../src/db/schema'
+import { testDatabaseUrl } from './env'
+
+export const ORIGIN = 'http://localhost:3000'
+export const PASSWORD = 'test-password-123'
+
+export async function createTestApp() {
+  const config = loadConfig({ DATABASE_URL: testDatabaseUrl(), WEB_ORIGIN: ORIGIN })
+  const database = createDb(config.DATABASE_URL)
+  /** เวลาที่เทสกำหนดเอง 2027-01-10 09:00 เวลาไทย */
+  const time = { now: new Date('2027-01-10T02:00:00Z') }
+  const deps = { ...database, config, clock: () => time.now }
+  const app = await buildApp(deps)
+
+  return {
+    app,
+    deps,
+    time,
+    db: database.db,
+    async reset() {
+      await database.db.execute(sql`truncate table users, resources restart identity cascade`)
+    },
+    async close() {
+      await app.close()
+      await database.pool.end()
+    },
+    async createUser(role: 'member' | 'staff' | 'admin' = 'member', email = `${role}@slotify.test`) {
+      const passwordHash = await hashPassword(PASSWORD)
+      const [user] = await database.db.insert(users).values({ email, name: role, role, passwordHash }).returning()
+      return user!
+    },
+    async createResource(values: Partial<typeof resources.$inferInsert> = {}) {
+      const [resource] = await database.db
+        .insert(resources)
+        .values({ name: 'Room A', baseHourlyRate: 30000, openMinute: 600, closeMinute: 1320, ...values })
+        .returning()
+      return resource!
+    },
+    /** login จริงผ่าน API แล้วคืน header ที่เบราว์เซอร์จะส่ง */
+    async signIn(email: string) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { email, password: PASSWORD },
+      })
+      if (res.statusCode !== 200) throw new Error(`login failed: ${res.body}`)
+      const cookie = res.cookies[0]!
+      return { origin: ORIGIN, cookie: `${cookie.name}=${cookie.value}` }
+    },
+  }
+}
+
+export type TestApp = Awaited<ReturnType<typeof createTestApp>>

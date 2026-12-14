@@ -7,9 +7,11 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@slotify/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",

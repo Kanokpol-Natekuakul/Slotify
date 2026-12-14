@@ -1,12 +1,42 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { LogoutButton } from '../components/logout-button'
+import { currentUser } from '../lib/api'
+import './globals.css'
 
 export const metadata: Metadata = { title: 'Slotify' }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await currentUser().catch((error: unknown) => {
+    // error ภายในของ Next ต้องปล่อยผ่าน
+    if (error instanceof Error && 'digest' in error) throw error
+    return null
+  })
+
   return (
     <html lang="th">
-      <body>{children}</body>
+      <body>
+        <header>
+          <Link href="/" className="brand">
+            Slotify
+          </Link>
+          <nav>
+            {user ? (
+              <>
+                <Link href="/resources">ห้อง</Link>
+                <span className="muted">
+                  {user.name} ({user.role})
+                </span>
+                <LogoutButton />
+              </>
+            ) : (
+              <Link href="/login">เข้าสู่ระบบ</Link>
+            )}
+          </nav>
+        </header>
+        <main>{children}</main>
+      </body>
     </html>
   )
 }

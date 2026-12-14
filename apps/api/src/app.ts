@@ -1,16 +1,24 @@
+import cookie from '@fastify/cookie'
 import type { HealthResponse } from '@slotify/shared'
 import Fastify, { type FastifyServerOptions } from 'fastify'
-import type { Database } from './db/client'
+import { registerCsrfCheck } from './auth/csrf'
+import { registerAuthRoutes } from './auth/routes'
+import type { AppDeps } from './deps'
 import { registerErrorHandling } from './errors'
+import { registerResourceRoutes } from './resources/routes'
 
-export function buildApp({ pool }: Pick<Database, 'pool'>, options: FastifyServerOptions = {}) {
+export async function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
   const app = Fastify(options)
   registerErrorHandling(app)
+  await app.register(cookie)
+  registerCsrfCheck(app, deps.config.WEB_ORIGIN)
 
   app.get('/api/health', async (): Promise<HealthResponse> => {
-    await pool.query('select 1')
+    await deps.pool.query('select 1')
     return { status: 'ok' }
   })
+  registerAuthRoutes(app, deps)
+  registerResourceRoutes(app, deps)
 
   return app
 }

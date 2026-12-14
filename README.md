@@ -10,11 +10,13 @@
 cp .env.example .env
 pnpm install
 pnpm db:up
+pnpm db:setup
 pnpm dev
 ```
 
 - เว็บ: http://localhost:3000
 - API: http://localhost:3001/api/health
+- บัญชีตัวอย่าง: `admin@slotify.test`, `staff@slotify.test`, `member@slotify.test` รหัสผ่าน `slotify-dev-password` (ใช้ในเครื่อง dev เท่านั้น)
 
 ## ตรวจก่อน push
 

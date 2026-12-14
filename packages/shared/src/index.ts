@@ -7,3 +7,31 @@ export const errorResponse = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 })
 export type ErrorResponse = z.infer<typeof errorResponse>
+
+export const role = z.enum(['member', 'staff', 'admin'])
+export type Role = z.infer<typeof role>
+
+const email = z.string().trim().toLowerCase().pipe(z.email())
+
+export const registerRequest = z.object({
+  email,
+  name: z.string().trim().min(1).max(100),
+  password: z.string().min(10).max(200),
+})
+export const loginRequest = z.object({ email, password: z.string().min(1).max(200) })
+
+export const sessionUser = z.object({ id: z.uuid(), email: z.string(), name: z.string(), role })
+export type SessionUser = z.infer<typeof sessionUser>
+
+export const resource = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  baseHourlyRate: z.number().int(),
+  bufferMinutes: z.number().int(),
+  openMinute: z.number().int(),
+  closeMinute: z.number().int(),
+})
+export type Resource = z.infer<typeof resource>
+
+export * from './format'
