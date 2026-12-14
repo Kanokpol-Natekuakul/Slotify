@@ -1,0 +1,79 @@
+import { and, asc, eq, isNull, lt, lte, sql } from 'drizzle-orm'
+import { z } from 'zod'
+import type { Tx } from '../bookings/state'
+import { invoices, outboxMessages, paymentTransactions } from '../db/schema'
+import type { AppDeps } from '../deps'
+
+const MAX_ATTEMPTS = 8
+
+const messages = {
+  refund: z.object({ bookingId: z.uuid(), chargeId: z.string(), amount: z.number().int().positive() }),
+}
+type Messages = { [K in keyof typeof messages]: z.infer<(typeof messages)[K]> }
+
+export async function enqueue<K extends keyof Messages>(tx: Tx, type: K, payload: Messages[K], options: { dedupeKey?: string; now: Date }) {
+  await tx
+    .insert(outboxMessages)
+    .values({ type, payload, dedupeKey: options.dedupeKey, availableAt: options.now, createdAt: options.now })
+    .onConflictDoNothing()
+}
+
+type Handlers = { [K in keyof Messages]: (deps: AppDeps, tx: Tx, payload: Messages[K], messageId: number) => Promise<void> }
+
+const handlers: Handlers = {
+  async refund({ payments, clock }, tx, { bookingId, chargeId, amount }, messageId) {
+    const { refundId } = await payments.refund({ chargeId, amount, idempotencyKey: `outbox-${messageId}` })
+    await tx
+      .insert(paymentTransactions)
+      .values({ bookingId, provider: payments.name, externalTxId: refundId, type: 'REFUND', amount, rawPayload: { chargeId }, createdAt: clock() })
+      .onConflictDoNothing()
+    const [invoice] = await tx.select().from(invoices).where(eq(invoices.bookingId, bookingId)).for('update')
+    if (invoice?.status !== 'REFUND_PENDING') return
+    await tx
+      .update(invoices)
+      .set({ status: amount < invoice.total ? 'PARTIALLY_REFUNDED' : 'REFUNDED' })
+      .where(eq(invoices.id, invoice.id))
+  },
+}
+
+/** ทำงานหนึ่งชิ้น คืน false เมื่อไม่มีงานค้าง */
+async function processOne(deps: AppDeps) {
+  const now = deps.clock()
+  let claimed: number | undefined
+  try {
+    return await deps.db.transaction(async (tx) => {
+      const [message] = await tx
+        .select()
+        .from(outboxMessages)
+        .where(and(isNull(outboxMessages.processedAt), lte(outboxMessages.availableAt, now), lt(outboxMessages.attempts, MAX_ATTEMPTS)))
+        .orderBy(asc(outboxMessages.id))
+        .limit(1)
+        // worker หลายตัวจะไม่หยิบงานเดียวกัน
+        .for('update', { skipLocked: true })
+      if (!message) return false
+      claimed = message.id
+      const type = message.type as keyof Messages
+      await handlers[type](deps, tx, messages[type].parse(message.payload), message.id)
+      await tx.update(outboxMessages).set({ processedAt: now }).where(eq(outboxMessages.id, message.id))
+      return true
+    })
+  } catch (error) {
+    if (claimed === undefined) throw error
+    // transaction ถูก rollback แล้ว บันทึกความล้มเหลวและเว้นช่วงก่อนลองใหม่
+    await deps.db
+      .update(outboxMessages)
+      .set({
+        attempts: sql`${outboxMessages.attempts} + 1`,
+        availableAt: sql`${now.toISOString()}::timestamptz + interval '1 minute' * power(2, ${outboxMessages.attempts})`,
+        lastError: String(error),
+      })
+      .where(eq(outboxMessages.id, claimed))
+    return true
+  }
+}
+
+export async function drainOutbox(deps: AppDeps) {
+  let processed = 0
+  while (processed < 100 && (await processOne(deps))) processed++
+  return processed
+}

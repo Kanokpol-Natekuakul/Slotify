@@ -1,4 +1,5 @@
 import { booking, formatBaht, formatDateTime } from '@slotify/shared'
+import Link from 'next/link'
 import { apiGet } from '../../lib/api'
 
 export default async function BookingsPage() {
@@ -19,6 +20,7 @@ export default async function BookingsPage() {
                 <th>ถึง</th>
                 <th>ราคา</th>
                 <th>สถานะ</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -29,6 +31,7 @@ export default async function BookingsPage() {
                   <td>{formatDateTime(b.endsAt)}</td>
                   <td>{formatBaht(b.invoice.total)}</td>
                   <td>{b.status}</td>
+                  <td>{b.status === 'PENDING' && <Link href={`/pay/${b.id}`}>จ่ายเงิน</Link>}</td>
                 </tr>
               ))}
             </tbody>
