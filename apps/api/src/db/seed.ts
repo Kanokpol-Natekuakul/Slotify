@@ -1,7 +1,7 @@
 import { hashPassword } from '../auth/password'
 import { loadConfig } from '../config'
 import { createDb } from './client'
-import { resources, users } from './schema'
+import { rateRules, resources, users } from './schema'
 
 // ข้อมูลตัวอย่างสำหรับเครื่อง dev รันซ้ำได้
 if (process.env.NODE_ENV === 'production' && !process.env.SEED_PASSWORD) {
@@ -32,6 +32,13 @@ await db
     { name: 'ห้องแล็บ 3D printer', description: 'เครื่องพิมพ์ 2 เครื่อง', baseHourlyRate: 15000, bufferMinutes: 60, openMinute: 540, closeMinute: 1080 },
   ])
   .onConflictDoNothing()
+
+if ((await db.select().from(rateRules).limit(1)).length === 0) {
+  await db.insert(rateRules).values([
+    { resourceId: null, name: 'ช่วงเย็น', daysOfWeek: [1, 2, 3, 4, 5], startMinute: 1080, endMinute: 1440, kind: 'MULTIPLIER', value: 150 },
+    { resourceId: null, name: 'เสาร์อาทิตย์', daysOfWeek: [0, 6], startMinute: 0, endMinute: 1440, kind: 'MULTIPLIER', value: 125 },
+  ])
+}
 
 await pool.end()
 console.log('seeded')
