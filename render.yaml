@@ -1,0 +1,34 @@
+# Render Blueprint สำหรับ API บนแพ็กเกจฟรี ดูขั้นตอนใน docs/DEPLOY.md
+services:
+  - type: web
+    name: slotify-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: HOST
+        value: 0.0.0.0
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: MIGRATE_ON_START
+        value: "true"
+      - key: RUN_JOBS
+        value: "true"
+      - key: JOB_INTERVAL_SECONDS
+        value: "60"

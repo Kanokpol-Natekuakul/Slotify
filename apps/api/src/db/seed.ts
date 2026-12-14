@@ -5,12 +5,15 @@ import { createDb } from './client'
 import { rateRules, resources, users } from './schema'
 
 // ข้อมูลตัวอย่างสำหรับเครื่อง dev รันซ้ำได้
-if (process.env.NODE_ENV === 'production' && !process.env.SEED_PASSWORD) {
-  throw new Error('set SEED_PASSWORD before seeding a production database')
+const databaseUrl = loadConfig().DATABASE_URL
+// รหัส dev อยู่ใน README ห้ามไปโผล่ในฐานข้อมูลที่คนอื่นเข้าถึงได้
+const local = ['localhost', '127.0.0.1', '[::1]', 'db'].includes(new URL(databaseUrl).hostname)
+if (!local && !process.env.SEED_PASSWORD) {
+  throw new Error('set SEED_PASSWORD before seeding a database that is not on this machine')
 }
 const password = process.env.SEED_PASSWORD ?? 'slotify-dev-password'
 
-const { pool, db } = createDb(loadConfig().DATABASE_URL)
+const { pool, db } = createDb(databaseUrl)
 const passwordHash = await hashPassword(password)
 
 await db

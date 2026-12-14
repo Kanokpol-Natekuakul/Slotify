@@ -19,6 +19,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
       </head>
       <body>
+        {process.env.DEMO_BANNER === 'true' && (
+          <p className="demo-banner">
+            ระบบตัวอย่าง อย่าใส่ข้อมูลจริง การชำระเงินเป็นแบบจำลอง สมัครสมาชิกเพื่อลองจองได้ เปิดครั้งแรกอาจช้าราว 1 นาที
+          </p>
+        )}
         {children}
         <Toaster position="top-center" richColors />
       </body>
