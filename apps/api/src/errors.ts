@@ -1,5 +1,6 @@
 import type { ErrorResponse } from '@slotify/shared'
 import type { FastifyInstance } from 'fastify'
+import { ZodError } from 'zod'
 
 /** error ที่ตั้งใจส่งให้ client เห็น */
 export class AppError extends Error {
@@ -10,6 +11,12 @@ export class AppError extends Error {
   ) {
     super(message)
   }
+}
+
+/** drizzle ห่อ error ของ Postgres ไว้ใน cause */
+export function isPgError(error: unknown, code: string): boolean {
+  if (!(error instanceof Error)) return false
+  return ('code' in error && error.code === code) || isPgError(error.cause, code)
 }
 
 export function registerErrorHandling(app: FastifyInstance) {
@@ -26,6 +33,10 @@ export function registerErrorHandling(app: FastifyInstance) {
 
 function toClientError(error: unknown) {
   if (error instanceof AppError) return error
+  if (error instanceof ZodError) {
+    const message = error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join(', ')
+    return { statusCode: 400, code: 'VALIDATION', message }
+  }
   // error 4xx ของ Fastify เอง เช่น body ไม่ใช่ JSON
   if (error instanceof Error && 'statusCode' in error) {
     const statusCode = Number(error.statusCode)

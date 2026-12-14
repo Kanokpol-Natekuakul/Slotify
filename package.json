@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "build": "pnpm -r run build"
+    "build": "pnpm -r run build",
+    "db:setup": "pnpm --filter @slotify/api db:migrate && pnpm --filter @slotify/api db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

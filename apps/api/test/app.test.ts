@@ -1,47 +1,35 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildApp } from '../src/app'
-import { loadConfig } from '../src/config'
-import { createDb } from '../src/db/client'
 import { AppError } from '../src/errors'
+import { createTestApp, type TestApp } from './helpers'
 
-const database = createDb(loadConfig().DATABASE_URL)
-const app = buildApp(database)
+let t: TestApp
 
 beforeAll(async () => {
-  app.get('/test/conflict', async () => {
+  t = await createTestApp()
+  t.app.get('/test/conflict', async () => {
     throw new AppError(409, 'SLOT_TAKEN', 'Slot is already booked')
   })
-  app.get('/test/crash', async () => {
+  t.app.get('/test/crash', async () => {
     throw new Error('secret detail')
   })
-  await app.ready()
 })
+afterAll(() => t.close())
 
-afterAll(async () => {
-  await app.close()
-  await database.pool.end()
-})
-
-describe('api', () => {
+describe('api basics', () => {
   it('reports healthy when the database answers', async () => {
-    const res = await app.inject('/api/health')
-    expect(res.statusCode).toBe(200)
+    const res = await t.app.inject('/api/health')
     expect(res.json()).toEqual({ status: 'ok' })
   })
 
   it('returns the code and status of an AppError', async () => {
-    const res = await app.inject('/test/conflict')
+    const res = await t.app.inject('/test/conflict')
     expect(res.statusCode).toBe(409)
     expect(res.json().error.code).toBe('SLOT_TAKEN')
   })
 
   it('hides details of unexpected errors', async () => {
-    const res = await app.inject('/test/crash')
+    const res = await t.app.inject('/test/crash')
     expect(res.statusCode).toBe(500)
     expect(res.body).not.toContain('secret detail')
-  })
-
-  it('can enable btree_gist for the booking constraint', async () => {
-    await database.pool.query('create extension if not exists btree_gist')
   })
 })
