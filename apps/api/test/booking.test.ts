@@ -78,3 +78,42 @@ describe('booking', () => {
     expect((await t.app.inject({ url: '/api/bookings', headers: other })).json()).toEqual([])
   })
 })
+
+describe('unpaid booking limit', () => {
+  const slots = ['10:00', '11:30', '13:00', '14:30', '16:00', '17:30']
+  const bookSlot = (from: string, as = headers) =>
+    t.app.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      headers: as,
+      // จองครั้งละ 30 นาที
+      payload: { resourceId, startsAt: at(from), endsAt: new Date(new Date(at(from)).getTime() + 30 * 60_000).toISOString() },
+    })
+
+  it('lets only 3 of 6 concurrent requests for different slots through', async () => {
+    const results = await Promise.all(slots.map((from) => bookSlot(from)))
+    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 201, 201, 409, 409, 409])
+    expect(results.find((r) => r.statusCode === 409)!.json().error.code).toBe('TOO_MANY_PENDING')
+  })
+
+  it('frees a place when one is cancelled or runs out of time', async () => {
+    const first = await bookSlot('10:00')
+    await bookSlot('11:30')
+    await bookSlot('13:00')
+    expect((await bookSlot('14:30')).statusCode).toBe(409)
+    await t.app.inject({ method: 'POST', url: `/api/bookings/${first.json().id}/cancel`, headers })
+    expect((await bookSlot('14:30')).statusCode).toBe(201)
+
+    const before = t.time.now
+    t.time.now = new Date(before.getTime() + 16 * 60_000)
+    const late = await bookSlot('16:00')
+    t.time.now = before
+    expect(late.statusCode).toBe(201)
+  })
+
+  it('does not limit staff booking for walk-in customers', async () => {
+    await t.createUser('staff')
+    const staff = await t.signIn('staff@slotify.test')
+    for (const from of slots.slice(0, 4)) expect((await bookSlot(from, staff)).statusCode).toBe(201)
+  })
+})
