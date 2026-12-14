@@ -34,6 +34,9 @@ New > Blueprint > เลือก repo นี้ แล้วใส่ค่า�
 
 `JWT_SECRET` และ `PAYMENT_WEBHOOK_SECRET` Render สุ่มให้ ตารางในฐานข้อมูลสร้างเองตอน API เริ่ม
 เมื่อขึ้นแล้ว เปิด `https://<ชื่อบริการ>.onrender.com/api/health` ต้องได้ `{"status":"ok"}`
+ถ้าไม่ได้ ให้ดู log ของ Render ว่ามี error เรื่อง SSL หรือต่อฐานข้อมูลไม่ได้ไหม
+
+ใช้ connection string ของ Neon ตามที่ copy มาได้เลย `pg` มอง `sslmode=require` เป็นการตรวจใบรับรองเต็มรูปแบบ (อาจเตือนใน log) และข้าม `channel_binding`
 
 ### 4. Vercel
 
