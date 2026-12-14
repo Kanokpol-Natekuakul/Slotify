@@ -4,6 +4,7 @@ import { bookingAuditLogs, bookings, invoices, resources } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { AppError, isPgError } from '../errors'
 import { priceBooking } from '../pricing/price'
+import { rulesForResource } from '../pricing/rules'
 import { expireBooking } from './expire'
 import type { Tx } from './state'
 
@@ -18,7 +19,7 @@ interface NewBooking {
 
 const invalid = (message: string) => new AppError(400, 'INVALID_TIME', message)
 
-function checkTimes({ startsAt, endsAt }: NewBooking, resource: { openMinute: number; closeMinute: number }, now: Date) {
+export function checkTimes({ startsAt, endsAt }: { startsAt: Date; endsAt: Date }, resource: { openMinute: number; closeMinute: number }, now: Date) {
   const slotMs = SLOT_MINUTES * 60_000
   if (startsAt <= now) throw invalid('Start time must be in the future')
   if (endsAt <= startsAt) throw invalid('End time must be after start time')
@@ -61,7 +62,7 @@ async function insertBooking({ db, clock }: AppDeps, input: NewBooking) {
     const blockedUntil = new Date(input.endsAt.getTime() + resource.bufferMinutes * 60_000)
     await expireStaleOverlaps(tx, resource.id, input.startsAt, blockedUntil, now)
 
-    const price = priceBooking(resource.baseHourlyRate, input.startsAt, input.endsAt)
+    const price = priceBooking(resource.baseHourlyRate, await rulesForResource(tx, resource.id), input.startsAt, input.endsAt)
     const [booking] = await tx
       .insert(bookings)
       .values({ ...input, blockedUntil, dueAt: new Date(now.getTime() + PAYMENT_WINDOW_MINUTES * 60_000), createdAt: now })

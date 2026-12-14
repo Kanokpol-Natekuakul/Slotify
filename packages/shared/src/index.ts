@@ -36,4 +36,5 @@ export type Resource = z.infer<typeof resource>
 
 export * from './booking'
 export * from './format'
+export * from './rates'
 export * from './time'

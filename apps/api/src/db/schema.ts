@@ -1,4 +1,4 @@
-import { bookingStatuses, invoiceStatuses, type PriceLine } from '@slotify/shared'
+import { bookingStatuses, invoiceStatuses, rateKinds, type PriceLine } from '@slotify/shared'
 import { sql } from 'drizzle-orm'
 import { boolean, check, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
@@ -105,3 +105,28 @@ export const bookingAuditLogs = pgTable('booking_audit_logs', {
   reason: text('reason').notNull(),
   createdAt,
 })
+
+export const rateKind = pgEnum('rate_kind', rateKinds)
+
+export const rateRules = pgTable(
+  'rate_rules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** null คือใช้กับทุกห้อง */
+    resourceId: uuid('resource_id').references(() => resources.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** 0 คือวันอาทิตย์ */
+    daysOfWeek: integer('days_of_week').array().notNull(),
+    startMinute: integer('start_minute').notNull(),
+    endMinute: integer('end_minute').notNull(),
+    kind: rateKind('kind').notNull(),
+    /** MULTIPLIER: เปอร์เซ็นต์ของราคาปกติ (150 = 1.5 เท่า), FIXED_RATE: สตางค์ต่อชั่วโมง */
+    value: integer('value').notNull(),
+    priority: integer('priority').notNull().default(0),
+    createdAt,
+  },
+  (t) => [
+    check('rate_rules_window', sql`${t.startMinute} >= 0 and ${t.startMinute} < ${t.endMinute} and ${t.endMinute} <= 1440`),
+    check('rate_rules_value', sql`${t.value} >= 0`),
+  ],
+)

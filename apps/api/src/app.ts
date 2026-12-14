@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie'
 import type { HealthResponse } from '@slotify/shared'
 import Fastify, { type FastifyServerOptions } from 'fastify'
 import { registerCsrfCheck } from './auth/csrf'
+import { registerAdminRoutes } from './admin/routes'
 import { registerAuthRoutes } from './auth/routes'
 import { registerBookingRoutes } from './bookings/routes'
 import type { AppDeps } from './deps'
@@ -21,6 +22,7 @@ export async function buildApp(deps: AppDeps, options: FastifyServerOptions = {}
   registerAuthRoutes(app, deps)
   registerResourceRoutes(app, deps)
   registerBookingRoutes(app, deps)
+  registerAdminRoutes(app, deps)
 
   return app
 }
