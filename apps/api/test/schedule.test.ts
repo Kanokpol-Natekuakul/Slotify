@@ -38,9 +38,4 @@ describe('GET /api/resources/:id/prices', () => {
     expect(lines[0].startsAt).toBe(bangkokTime('2030-01-07', room.openMinute).toISOString())
     expect(lines.at(-1).endsAt).toBe(bangkokTime('2030-01-07', room.closeMinute).toISOString())
   })
-
-  it('needs a signed-in user', async () => {
-    const res = await t.app.inject({ url: '/api/resources/00000000-0000-4000-8000-000000000000/prices?date=2030-01-07' })
-    expect(res.statusCode).toBe(401)
-  })
 })

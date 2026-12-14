@@ -14,6 +14,7 @@ import {
   type Resource,
 } from '@slotify/shared'
 import { Zap } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
@@ -25,6 +26,8 @@ interface Props {
   date: string
   nowMinute: number
   day: RoomDay
+  signedIn: boolean
+  initial?: { start: number; end: number }
 }
 
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, (to - from) / SLOT_MINUTES) }, (_, i) => from + i * SLOT_MINUTES)
@@ -39,9 +42,9 @@ const look = {
   waiting: 'border-warn bg-warn-bg text-warn',
 }
 
-export function SlotPicker({ room, date, nowMinute, day }: Props) {
+export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Props) {
   const router = useRouter()
-  const [picked, setPicked] = useState<{ start: number; end: number }>()
+  const [picked, setPicked] = useState(initial)
   const [price, setPrice] = useState<{ key: string; quote?: Quote; error?: string }>()
   const [sending, setSending] = useState(false)
 
@@ -106,11 +109,17 @@ export function SlotPicker({ room, date, nowMinute, day }: Props) {
   }
 
   const total = current?.quote ? formatBaht(current.quote.total) : selection ? 'กำลังคิดราคา' : 'ยังไม่ได้เลือกเวลา'
-  const confirm = (
-    <button className="btn btn-primary" disabled={!current?.quote || sending}>
-      ยืนยันและไปชำระเงิน
-    </button>
-  )
+  const back = selection && `/resources/${room.id}?date=${date}&start=${selection.start}&end=${selection.end}`
+  const confirm =
+    !signedIn && back && current?.quote ? (
+      <Link className="btn btn-primary" href={`/login?next=${encodeURIComponent(back)}`}>
+        เข้าสู่ระบบเพื่อจอง
+      </Link>
+    ) : (
+      <button className="btn btn-primary" disabled={!current?.quote || sending}>
+        {signedIn ? 'ยืนยันและไปชำระเงิน' : 'เข้าสู่ระบบเพื่อจอง'}
+      </button>
+    )
 
   return (
     <form className="contents" onSubmit={submit}>

@@ -10,7 +10,7 @@ export function LogoutButton() {
       type="button"
       onClick={async () => {
         await apiSend('POST', '/api/auth/logout')
-        router.push('/login')
+        router.push('/resources')
         router.refresh()
       }}
     >

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { apiSend } from '../../../lib/client'
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const router = useRouter()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [error, setError] = useState('')
@@ -16,7 +16,7 @@ export function LoginForm() {
     setError('')
     try {
       await apiSend('POST', `/api/auth/${mode}`, Object.fromEntries(new FormData(event.currentTarget)))
-      router.push('/resources')
+      router.push(next)
       router.refresh()
     } catch (e) {
       setError((e as Error).message)

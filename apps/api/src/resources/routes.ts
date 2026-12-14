@@ -1,13 +1,12 @@
 import type { Resource } from '@slotify/shared'
 import { asc, eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
-import { requireUser } from '../auth/guard'
 import { resources } from '../db/schema'
 import type { AppDeps } from '../deps'
 
 export function registerResourceRoutes(app: FastifyInstance, deps: AppDeps) {
-  app.get('/api/resources', async (request): Promise<Resource[]> => {
-    await requireUser(deps, request)
+  // ดูห้อง เวลาว่าง และราคาได้โดยไม่ต้อง login จะจองหรือจ่ายค่อยบังคับ
+  app.get('/api/resources', async (): Promise<Resource[]> => {
     return deps.db
       .select({
         id: resources.id,

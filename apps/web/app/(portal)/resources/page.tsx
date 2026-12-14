@@ -1,7 +1,8 @@
 import { bangkokTime, formatBaht, formatMinute, resource, resourceTypes } from '@slotify/shared'
 import { Zap } from 'lucide-react'
 import Link from 'next/link'
-import { apiGet } from '../../../lib/api'
+import { Mascot } from '../../../components/mascot'
+import { apiGet, currentUser } from '../../../lib/api'
 import { availability, myBookings, roomDay, typeInfo } from '../../../lib/rooms'
 import { toneClass } from '../../../lib/status'
 import { pickDate, today } from '../../../lib/time'
@@ -10,7 +11,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
   const query = await searchParams
   const date = pickDate(query.date)
   const type = resourceTypes.find((t) => t === query.type)
-  const [all, mine] = await Promise.all([apiGet('/api/resources', (data) => resource.array().parse(data)), myBookings()])
+  const [all, mine, user] = await Promise.all([apiGet('/api/resources', (data) => resource.array().parse(data)), myBookings(), currentUser()])
   const rooms = type ? all.filter((r) => r.type === type) : all
   const nowMinute = Math.floor((Date.now() - bangkokTime(date, 0).getTime()) / 60_000)
   const cards = await Promise.all(rooms.map(async (room) => ({ room, day: await roomDay(room, date, mine) })))
@@ -20,6 +21,15 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      {!user && (
+        <div className="card mb-5 flex items-center gap-4">
+          <Mascot className="size-24 shrink-0" />
+          <div>
+            <p className="text-lg font-semibold">สวัสดี เราชื่อน้องสล็อต</p>
+            <p className="muted">เลือกห้องและดูราคาได้เลย ค่อยเข้าสู่ระบบตอนจะจอง</p>
+          </div>
+        </div>
+      )}
       <h1>ห้องและอุปกรณ์</h1>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">

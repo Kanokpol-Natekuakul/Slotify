@@ -31,7 +31,6 @@ export function registerBookingRoutes(app: FastifyInstance, deps: AppDeps) {
 
   /** ราคาก่อนกดจอง คิดด้วยฟังก์ชันเดียวกับตอนจองจริง */
   app.post('/api/bookings/quote', async (request) => {
-    await requireUser(deps, request)
     const body = createBookingRequest.parse(request.body)
     const [resource] = await db
       .select()
@@ -77,7 +76,6 @@ export function registerBookingRoutes(app: FastifyInstance, deps: AppDeps) {
 
   /** ช่วงราคาตลอดเวลาเปิดของวัน ให้หน้าตารางบอกว่าช่องไหนแพงกว่าปกติ */
   app.get('/api/resources/:id/prices', async (request) => {
-    await requireUser(deps, request)
     const { id } = idParams.parse(request.params)
     const { date } = z.object({ date: z.iso.date() }).parse(request.query)
     const [resource] = await db.select().from(resources).where(and(eq(resources.id, id), eq(resources.isActive, true)))
@@ -87,7 +85,6 @@ export function registerBookingRoutes(app: FastifyInstance, deps: AppDeps) {
   })
 
   app.get('/api/resources/:id/busy', async (request): Promise<BusyRange[]> => {
-    await requireUser(deps, request)
     const { id } = idParams.parse(request.params)
     const { date } = z.object({ date: z.iso.date() }).parse(request.query)
     const rows = await db

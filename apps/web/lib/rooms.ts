@@ -1,6 +1,6 @@
 import { booking, busyRange, canBook, priceLine, SLOT_MINUTES, type Resource, type ResourceType } from '@slotify/shared'
 import { DoorOpen, Printer, Users, type LucideIcon } from 'lucide-react'
-import { apiGet } from './api'
+import { apiGet, currentUser } from './api'
 import { minuteOn } from './time'
 
 export const typeInfo: Record<ResourceType, { label: string; icon: LucideIcon }> = {
@@ -14,7 +14,11 @@ export interface RoomDay {
   prices: { from: number; to: number; hourlyRate: number; label: string }[]
 }
 
-export const myBookings = () => apiGet('/api/bookings', (data) => booking.array().parse(data))
+/** ผู้เยี่ยมชมที่ยังไม่ login ไม่มีการจองของตัวเอง */
+export async function myBookings() {
+  if (!(await currentUser())) return []
+  return apiGet('/api/bookings', (data) => booking.array().parse(data))
+}
 
 export async function roomDay(room: Resource, date: string, mine: Awaited<ReturnType<typeof myBookings>>): Promise<RoomDay> {
   const [busy, prices] = await Promise.all([

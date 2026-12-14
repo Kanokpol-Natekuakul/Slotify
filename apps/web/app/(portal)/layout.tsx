@@ -31,6 +31,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
               </>
             ) : (
               <>
+                <Link href="/resources">ห้องและอุปกรณ์</Link>
                 <ThemeToggle />
                 <Link href="/login">เข้าสู่ระบบ</Link>
               </>

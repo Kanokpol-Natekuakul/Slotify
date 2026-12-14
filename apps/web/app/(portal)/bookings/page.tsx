@@ -5,6 +5,7 @@ import { CancelDialog } from '../../../components/cancel-dialog'
 import { myBookings } from '../../../lib/rooms'
 import { bookingStatusLabel, invoiceStatusLabel } from '../../../lib/status'
 import { dayShort, span } from '../../../lib/time'
+import { Mascot } from '../../../components/mascot'
 
 const tabs = [
   { key: 'upcoming', label: 'กำลังจะมาถึง', match: (b: Booking) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' },
@@ -37,9 +38,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       </nav>
 
       {items.length === 0 ? (
-        <p className="card">
-          ไม่มีรายการในหมวดนี้ <Link href="/resources">เลือกห้องและเวลา</Link>
-        </p>
+        <div className="card flex flex-col items-center gap-2 py-8">
+          <Mascot mood="sleep" className="size-24" />
+          <p>
+            ไม่มีรายการในหมวดนี้ <Link href="/resources">เลือกห้องและเวลา</Link>
+          </p>
+        </div>
       ) : (
         <ul className="space-y-3">
           {items.map((b) => (

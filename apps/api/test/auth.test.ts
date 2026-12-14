@@ -9,13 +9,28 @@ beforeEach(() => t.reset())
 afterAll(() => t.close())
 
 describe('session auth', () => {
-  it('logs in and lists rooms', async () => {
+  it('lets a guest browse rooms, free times and prices but not book', async () => {
+    const room = await t.createResource()
+    const day = `/api/resources/${room.id}`
+    const slot = { resourceId: room.id, startsAt: '2027-01-11T13:00:00+07:00', endsAt: '2027-01-11T14:00:00+07:00' }
+    const headers = { origin: ORIGIN }
+
+    const list = await t.app.inject({ url: '/api/resources' })
+    expect(list.json()).toMatchObject([{ name: 'Room A', baseHourlyRate: 30000 }])
+    expect((await t.app.inject({ url: `${day}/busy?date=2027-01-11` })).statusCode).toBe(200)
+    expect((await t.app.inject({ url: `${day}/prices?date=2027-01-11` })).statusCode).toBe(200)
+    expect((await t.app.inject({ method: 'POST', url: '/api/bookings/quote', headers, payload: slot })).json().total).toBe(30000)
+
+    expect((await t.app.inject({ url: '/api/bookings' })).statusCode).toBe(401)
+    expect((await t.app.inject({ method: 'POST', url: '/api/bookings', headers, payload: slot })).statusCode).toBe(401)
+  })
+
+  it('logs in and shows the member their own bookings', async () => {
     await t.createUser()
-    await t.createResource()
     const headers = await t.signIn('member@slotify.test')
-    const res = await t.app.inject({ url: '/api/resources', headers })
+    const res = await t.app.inject({ url: '/api/bookings', headers })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toMatchObject([{ name: 'Room A', baseHourlyRate: 30000 }])
+    expect(res.json()).toEqual([])
   })
 
   it('registers a member with an HttpOnly cookie and cannot choose a role', async () => {
