@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { Anuphan } from 'next/font/google'
+import { IBM_Plex_Sans_Thai_Looped } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LogoutButton } from '../components/logout-button'
 import { currentUser } from '../lib/api'
 import './globals.css'
 
-const font = Anuphan({ subsets: ['thai', 'latin'], variable: '--font' })
+const font = IBM_Plex_Sans_Thai_Looped({ subsets: ['thai', 'latin'], weight: ['400', '600', '700'], variable: '--font' })
 
 export const metadata: Metadata = { title: 'Slotify' }
 

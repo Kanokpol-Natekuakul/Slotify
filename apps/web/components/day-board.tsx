@@ -3,7 +3,7 @@
 import { bangkokTime, canBook, formatBaht, formatMinute, quote, SLOT_MINUTES, type Quote, type Resource } from '@slotify/shared'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { apiSend } from '../lib/client'
 
 export interface RoomDay {
@@ -18,13 +18,12 @@ interface Selection {
   end: number
 }
 
+const dayName = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Bangkok' })
+
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, (to - from) / SLOT_MINUTES) }, (_, i) => from + i * SLOT_MINUTES)
 
 export function DayBoard({ date, nowMinute, days }: { date: string; nowMinute: number; days: RoomDay[] }) {
   const [picked, setPicked] = useState<Selection>()
-  const first = Math.floor(Math.min(...days.map((d) => d.room.openMinute)) / 60) * 60
-  const last = Math.ceil(Math.max(...days.map((d) => d.room.closeMinute)) / 60) * 60
-  const cells = range(first, last)
 
   const free = (day: RoomDay, start: number, end: number) => canBook(start, end, day.room, day.taken, nowMinute)
   const selectedDay = days.find((d) => d.room.id === picked?.roomId)
@@ -43,8 +42,8 @@ export function DayBoard({ date, nowMinute, days }: { date: string; nowMinute: n
   function cell(day: RoomDay, minute: number) {
     const taken = day.taken.find((t) => minute >= t.from && minute < t.to)
     const price = day.prices.find((p) => minute >= p.from && minute < p.to)
-    const peak = price !== undefined && price.hourlyRate > day.room.baseHourlyRate
-    if (!price) return { state: 'closed', text: 'ปิด', peak: false }
+    const rate = price?.hourlyRate ?? day.room.baseHourlyRate
+    const peak = rate > day.room.baseHourlyRate
     if (taken?.own && minute < taken.own.until) {
       return { state: taken.own.waiting ? 'waiting' : 'mine', text: taken.own.waiting ? 'ของคุณ รอจ่าย' : 'ของคุณ จองแล้ว', peak: false }
     }
@@ -52,7 +51,7 @@ export function DayBoard({ date, nowMinute, days }: { date: string; nowMinute: n
     if (taken) return { state: 'busy', text: 'ไม่ว่าง', peak: false }
     if (minute <= nowMinute) return { state: 'past', text: 'ผ่านไปแล้ว', peak: false }
     if (!free(day, minute, minute + SLOT_MINUTES)) return { state: 'setup', text: 'เว้นไว้เตรียมห้อง', peak: false }
-    return { state: 'free', text: `ว่าง ${formatBaht(price.hourlyRate)} ต่อชั่วโมง`, peak }
+    return { state: 'free', text: `ว่าง ${formatBaht(rate)} ต่อชั่วโมง`, peak }
   }
 
   return (
@@ -65,44 +64,39 @@ export function DayBoard({ date, nowMinute, days }: { date: string; nowMinute: n
         <li><i data-state="mine" />ของคุณ จองแล้ว</li>
         <li><i data-state="busy" />ไม่ว่าง</li>
         <li><i data-state="setup" />เตรียมห้อง</li>
-        <li><i data-state="closed" />ปิดหรือผ่านไปแล้ว</li>
       </ul>
 
-      <div className="board" style={{ '--n': cells.length } as CSSProperties}>
-        <div className="ruler" aria-hidden="true">
-          <span />
-          {cells.filter((m) => m % 60 === 0).map((m) => (
-            <span key={m} className="hour">
-              {formatMinute(m)}
-            </span>
-          ))}
-        </div>
+      <div className="hall">
         {days.map((day) => (
-          <div className="lane" key={day.room.id} role="group" aria-label={day.room.name}>
+          <section className="row" key={day.room.id} aria-label={day.room.name}>
             <div className="room">
               <Link href={`/resources/${day.room.id}?date=${date}`}>{day.room.name}</Link>
-              <span className="muted">{formatBaht(day.room.baseHourlyRate)}/ชม.</span>
+              <span className="muted">{formatBaht(day.room.baseHourlyRate)} ต่อชั่วโมง</span>
             </div>
-            {cells.map((minute) => {
-              const info = cell(day, minute)
-              const on = selection?.roomId === day.room.id && minute >= selection.start && minute < selection.end
-              const label = `${day.room.name} ${formatMinute(minute)} ${on ? 'เลือกอยู่' : info.text}`
-              return (
-                <button
-                  key={minute}
-                  type="button"
-                  className="slot"
-                  data-state={on ? 'picked' : info.state}
-                  data-peak={(!on && info.peak) || undefined}
-                  disabled={info.state !== 'free'}
-                  aria-pressed={on}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => pick(day, minute)}
-                />
-              )
-            })}
-          </div>
+            <div className="seats">
+              {range(day.room.openMinute, day.room.closeMinute).map((minute) => {
+                const info = cell(day, minute)
+                const on = selection?.roomId === day.room.id && minute >= selection.start && minute < selection.end
+                const label = `${day.room.name} ${formatMinute(minute)} ${on ? 'เลือกอยู่' : info.text}`
+                return (
+                  <button
+                    key={minute}
+                    type="button"
+                    className="seat"
+                    data-state={on ? 'picked' : info.state}
+                    data-peak={(!on && info.peak) || undefined}
+                    disabled={info.state !== 'free'}
+                    aria-pressed={on}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => pick(day, minute)}
+                  >
+                    {formatMinute(minute)}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
         ))}
       </div>
 
@@ -165,52 +159,60 @@ function Checkout({ date, day, selection, free, onChange }: CheckoutProps) {
   }
 
   return (
-    <form className="checkout" onSubmit={submit} aria-label="จองเวลาที่เลือก">
-      <strong>{room.name}</strong>
-      <label>
-        เริ่ม
-        <select
-          value={selection.start}
-          onChange={(e) => {
-            const start = Number(e.target.value)
-            const end = free(day, start, selection.end) ? selection.end : start + SLOT_MINUTES
-            onChange({ roomId: room.id, start, end })
-          }}
-        >
-          {starts.map((m) => (
-            <option key={m} value={m}>
-              {formatMinute(m)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        ถึง
-        <select value={selection.end} onChange={(e) => onChange({ ...selection, end: Number(e.target.value) })}>
-          {ends.map((m) => (
-            <option key={m} value={m}>
-              {formatMinute(m)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="price" aria-live="polite">
-        {current?.quote ? (
-          <>
-            <strong>{formatBaht(current.quote.total)}</strong>
-            <span className="muted">{current.quote.lines.map((l) => `${l.label} ${formatBaht(l.amount)}`).join(', ')}</span>
-          </>
-        ) : (
-          <span className="muted">{current?.error ?? 'กำลังคิดราคา'}</span>
-        )}
+    <form className="ticket" onSubmit={submit} aria-label="จองเวลาที่เลือก">
+      <div className="ticket-body">
+        <h2>{room.name}</h2>
+        <p>{dayName.format(bangkokTime(date, selection.start))}</p>
+        <div className="times">
+          <label>
+            เริ่ม
+            <select
+              value={selection.start}
+              onChange={(e) => {
+                const start = Number(e.target.value)
+                const end = free(day, start, selection.end) ? selection.end : start + SLOT_MINUTES
+                onChange({ roomId: room.id, start, end })
+              }}
+            >
+              {starts.map((m) => (
+                <option key={m} value={m}>
+                  {formatMinute(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            ถึง
+            <select value={selection.end} onChange={(e) => onChange({ ...selection, end: Number(e.target.value) })}>
+              {ends.map((m) => (
+                <option key={m} value={m}>
+                  {formatMinute(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="muted">ยกเลิกฟรีก่อนเริ่ม 24 ชั่วโมง หลังจากนั้นมีค่าปรับ 50%</p>
       </div>
-      <button className="primary" disabled={busy}>
-        จอง
-      </button>
-      <button type="button" onClick={() => onChange(undefined)}>
-        ล้าง
-      </button>
-      {error?.key === key && <p className="error">{error.message}</p>}
+      <div className="stub">
+        <div className="price" aria-live="polite">
+          {current?.quote ? (
+            <>
+              <strong>{formatBaht(current.quote.total)}</strong>
+              <span className="muted">{current.quote.lines.map((l) => `${l.label} ${formatBaht(l.amount)}`).join(', ')}</span>
+            </>
+          ) : (
+            <span className="muted">{current?.error ?? 'กำลังคิดราคา'}</span>
+          )}
+        </div>
+        <button className="primary" disabled={busy}>
+          จองห้องนี้
+        </button>
+        <button type="button" className="plain" onClick={() => onChange(undefined)}>
+          ล้างที่เลือก
+        </button>
+        {error?.key === key && <p className="error">{error.message}</p>}
+      </div>
     </form>
   )
 }
