@@ -100,7 +100,12 @@ describe('payment webhook', () => {
 
   it('does not confirm when the amount is wrong', async () => {
     expect((await send({ amount: 1 })).json().result).toBe('refunding')
-    expect((await current()).status).toBe('PENDING')
+    await drainOutbox(t.deps)
+    // การจองยังรอจ่ายอยู่ บิลจึงยังไม่ถูกแตะ
+    expect(await current()).toMatchObject({ status: 'PENDING', invoice: { status: 'UNPAID' } })
+    later(16)
+    await expireDueBookings(t.deps)
+    expect(await current()).toMatchObject({ status: 'EXPIRED', invoice: { status: 'VOID' } })
   })
 
   it('confirms through the mock gateway', async () => {

@@ -5,8 +5,10 @@
 ## รันทั้งระบบ
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
+
+`--build` ทำให้ image ตรงกับโค้ดล่าสุด
 
 - เว็บ: http://localhost:3000
 - เอกสาร API (กดทดลองยิงได้): http://localhost:3000/api/docs
