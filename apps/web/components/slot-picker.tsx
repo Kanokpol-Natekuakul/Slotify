@@ -28,6 +28,8 @@ interface Props {
   day: RoomDay
   signedIn: boolean
   initial?: { start: number; end: number }
+  /** มีค่าเมื่อกำลังเลื่อนเวลาของการจองเดิม */
+  moving?: { bookingId: string; total: number; paid: boolean }
 }
 
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, (to - from) / SLOT_MINUTES) }, (_, i) => from + i * SLOT_MINUTES)
@@ -42,7 +44,7 @@ const look = {
   waiting: 'border-warn bg-warn-bg text-warn',
 }
 
-export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Props) {
+export function SlotPicker({ room, date, nowMinute, day, signedIn, initial, moving }: Props) {
   const router = useRouter()
   const [picked, setPicked] = useState(initial)
   const [price, setPrice] = useState<{ key: string; quote?: Quote; error?: string }>()
@@ -97,7 +99,10 @@ export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Pr
     if (!key) return
     setSending(true)
     try {
-      const created = booking.parse(await apiSend('POST', '/api/bookings', JSON.parse(key)))
+      const created = booking.parse(
+        moving ? await apiSend('PATCH', `/api/bookings/${moving.bookingId}`, JSON.parse(key)) : await apiSend('POST', '/api/bookings', JSON.parse(key)),
+      )
+      if (moving) toast.success('เลื่อนเวลาแล้ว')
       router.push(`/bookings/${created.id}`)
       router.refresh()
     } catch (e) {
@@ -109,6 +114,7 @@ export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Pr
   }
 
   const total = current?.quote ? formatBaht(current.quote.total) : selection ? 'กำลังคิดราคา' : 'ยังไม่ได้เลือกเวลา'
+  const otherPrice = moving?.paid && current?.quote && current.quote.total !== moving.total
   const back = selection && `/resources/${room.id}?date=${date}&start=${selection.start}&end=${selection.end}`
   const confirm =
     !signedIn && back && current?.quote ? (
@@ -116,8 +122,8 @@ export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Pr
         เข้าสู่ระบบเพื่อจอง
       </Link>
     ) : (
-      <button className="btn btn-primary" disabled={!current?.quote || sending}>
-        {signedIn ? 'ยืนยันและไปชำระเงิน' : 'เข้าสู่ระบบเพื่อจอง'}
+      <button className="btn btn-primary" disabled={!current?.quote || sending || otherPrice}>
+        {moving ? 'ยืนยันเวลาใหม่' : signedIn ? 'ยืนยันและไปชำระเงิน' : 'เข้าสู่ระบบเพื่อจอง'}
       </button>
     )
 
@@ -150,7 +156,8 @@ export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Pr
       </section>
 
       <aside className="card flex h-fit flex-col gap-3 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-live="polite">
-        <h2 className="m-0">สรุปการจอง</h2>
+        <h2 className="m-0">{moving ? 'เวลาใหม่' : 'สรุปการจอง'}</h2>
+        {otherPrice && <p className="error text-sm">จ่ายแล้ว {formatBaht(moving.total)} เลื่อนได้เฉพาะเวลาที่ราคาเท่ากัน</p>}
         {selection ? (
           <>
             <p className="tabular font-semibold">
@@ -177,7 +184,7 @@ export function SlotPicker({ room, date, nowMinute, day, signedIn, initial }: Pr
         </p>
         <ul className="muted list-disc space-y-1 pl-5 text-sm">
           {room.bufferMinutes > 0 && <li>เว้นเวลาเตรียมห้อง {room.bufferMinutes} นาทีหลังการจอง ไม่คิดเงิน</li>}
-          <li>ต้องชำระภายใน 15 นาทีหลังจอง</li>
+          {moving ? <li>เลื่อนเวลาไม่ต่ออายุกำหนดชำระ</li> : <li>ต้องชำระภายใน 15 นาทีหลังจอง</li>}
           <li>ยกเลิกฟรีก่อนเริ่ม {FREE_CANCEL_HOURS} ชั่วโมง หลังจากนั้นหัก {LATE_CANCEL_PENALTY_PERCENT}% ของยอดที่จ่าย</li>
         </ul>
         {selection && (

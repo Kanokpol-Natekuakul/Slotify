@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { Brand } from '../../components/brand'
@@ -18,9 +19,9 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         <Brand />
         <SideNav admin={user.role === 'admin'} />
         <div className="flex flex-wrap items-center gap-2 text-sm lg:mt-auto">
-          <span className="muted mr-auto">
+          <Link href="/account" className="muted mr-auto">
             {user.name} ({user.role})
-          </span>
+          </Link>
           <ThemeToggle />
           <LogoutButton />
         </div>

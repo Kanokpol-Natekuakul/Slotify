@@ -46,7 +46,7 @@ async function checkPendingLimit(tx: Tx, userId: string, now: Date) {
 }
 
 /** การจองที่เลยกำหนดจ่ายแต่ worker ยังไม่ได้เก็บ ต้องไม่ขวางคนจองใหม่ */
-async function expireStaleOverlaps(tx: Tx, resourceId: string, startsAt: Date, blockedUntil: Date, now: Date) {
+export async function expireStaleOverlaps(tx: Tx, resourceId: string, startsAt: Date, blockedUntil: Date, now: Date) {
   const stale = await tx
     .select({ id: bookings.id })
     .from(bookings)
@@ -89,12 +89,12 @@ async function insertBooking({ db, clock }: AppDeps, input: NewBooking) {
   })
 }
 
-export async function createBooking(deps: AppDeps, input: NewBooking) {
+/** ใช้กับทุกการเขียนที่จองช่วงเวลา: ฐานข้อมูลเป็นผู้ตัดสินว่าชนกันหรือไม่ */
+export async function claimTime<T>(write: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await insertBooking(deps, input)
+      return await write()
     } catch (error) {
-      // ฐานข้อมูลเป็นผู้ตัดสินว่าเวลาชนกันหรือไม่
       if (isPgError(error, '23P01')) throw new AppError(409, 'SLOT_TAKEN', 'That time is already booked')
       // insert พร้อมกันบน exclusion constraint อาจ deadlock ให้ลองใหม่
       if (isPgError(error, '40P01') && attempt < 5) continue
@@ -102,3 +102,5 @@ export async function createBooking(deps: AppDeps, input: NewBooking) {
     }
   }
 }
+
+export const createBooking = (deps: AppDeps, input: NewBooking) => claimTime(() => insertBooking(deps, input))

@@ -20,6 +20,8 @@ export const registerRequest = z.object({
 })
 export const loginRequest = z.object({ email, password: z.string().min(1).max(200) })
 
+export const changePasswordRequest = z.object({ currentPassword: z.string().min(1).max(200), newPassword: registerRequest.shape.password })
+
 export const refreshRequest = z.object({ refreshToken: z.string().min(1).max(200) })
 
 export const tokenPair = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresIn: z.number() })
@@ -35,6 +37,8 @@ export type ResourceType = z.infer<typeof resourceType>
 export const resource = z.object({
   id: z.uuid(),
   type: resourceType,
+  /** null คือยังไม่มีรูป ใช้ต่อท้าย URL ให้รูปใหม่ไม่ติด cache */
+  photoVersion: z.number().nullable(),
   name: z.string(),
   description: z.string(),
   baseHourlyRate: z.number().int(),

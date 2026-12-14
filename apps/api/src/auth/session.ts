@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq, gt, isNull, ne } from 'drizzle-orm'
 import { createHash, randomBytes } from 'node:crypto'
 import type { Db } from '../db/client'
 import { sessions, users } from '../db/schema'
@@ -25,6 +25,12 @@ export async function findSessionUser(db: Db, token: string, now: Date) {
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, sha256(token)), isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
   return user
+}
+
+/** เปลี่ยนรหัสแล้วเครื่องอื่นต้องหลุด เครื่องที่กำลังใช้อยู่ไม่ต้อง */
+export async function revokeOtherSessions(db: Db, userId: string, keepToken: string | undefined, now: Date) {
+  const others = keepToken ? ne(sessions.tokenHash, sha256(keepToken)) : undefined
+  await db.update(sessions).set({ revokedAt: now }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), others))
 }
 
 export async function revokeSession(db: Db, token: string, now: Date) {

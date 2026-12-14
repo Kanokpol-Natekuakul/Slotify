@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { apiSend } from '../../../lib/client'
+import { PhotoField } from './photo-field'
 import { TimeSelect } from './time-select'
 
 export function ResourceForm({ resource, onSaved }: { resource?: AdminResource; onSaved: () => void }) {
@@ -37,6 +38,8 @@ export function ResourceForm({ resource, onSaved }: { resource?: AdminResource; 
   }
 
   return (
+    <div className="grid gap-3">
+      {resource && <PhotoField resource={resource} />}
     <form className="grid gap-3" onSubmit={submit}>
       <label>
         ชื่อ
@@ -70,5 +73,6 @@ export function ResourceForm({ resource, onSaved }: { resource?: AdminResource; 
       {message && <p className="error">{message}</p>}
       <button className="btn btn-primary">บันทึก</button>
     </form>
+    </div>
   )
 }
