@@ -10,3 +10,11 @@
 - **เทสใช้ฐานข้อมูล `slotify_test`** (`test/global-setup.ts`) เพราะล้างตารางทุกเทส ข้อมูล dev จะไม่หาย
 - **เวลาส่งเข้ามาเป็น `clock`** (`clock.ts`) เทสหมดอายุได้โดยไม่ต้องรอ
 - ยังไม่มี rate limit หน้า login เก็บไว้เป็นแบบฝึก Redis ตามแผน
+
+## 2. การจองและกันจองซ้อน
+
+- **ฐานข้อมูลตัดสินว่าชนกันหรือไม่** (`drizzle/0002_booking_no_overlap.sql`) โค้ดไม่เช็คก่อน insert เพราะสอง request เช็คผ่านพร้อมกันได้ แอปแค่แปลง error `23P01` เป็น 409
+- **`40P01` ต้อง retry** (`bookings/create.ts`) insert พร้อมกันบน exclusion constraint อาจ deadlock
+- **`blocked_until` เก็บตอนจอง** รวม buffer แล้ว เปลี่ยน buffer ของห้องภายหลังไม่กระทบรายการเดิม
+- **สถานะเปลี่ยนได้ที่เดียว** (`bookings/state.ts`) ตาราง transition บอกว่าอะไรทำได้ และเขียน audit log ใน transaction เดียวกัน
+- **รายการเลยกำหนดจ่ายถูกปิดตอนมีคนจองทับ** (`expireStaleOverlaps`) ไม่ต้องรอ worker

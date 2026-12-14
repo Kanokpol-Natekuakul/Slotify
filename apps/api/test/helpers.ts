@@ -23,7 +23,7 @@ export async function createTestApp() {
     time,
     db: database.db,
     async reset() {
-      await database.db.execute(sql`truncate table users, resources restart identity cascade`)
+      await database.db.execute(sql`truncate table users, resources, bookings restart identity cascade`)
     },
     async close() {
       await app.close()

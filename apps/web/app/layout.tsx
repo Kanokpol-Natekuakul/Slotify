@@ -25,6 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {user ? (
               <>
                 <Link href="/resources">ห้อง</Link>
+                <Link href="/bookings">การจองของฉัน</Link>
                 <span className="muted">
                   {user.name} ({user.role})
                 </span>
