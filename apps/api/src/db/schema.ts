@@ -1,5 +1,6 @@
+import { bookingStatuses, invoiceStatuses, type PriceLine } from '@slotify/shared'
 import { sql } from 'drizzle-orm'
-import { boolean, check, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 
@@ -47,3 +48,60 @@ export const resources = pgTable(
     check('resources_hours_valid', sql`${t.openMinute} >= 0 and ${t.openMinute} < ${t.closeMinute} and ${t.closeMinute} <= 1440`),
   ],
 )
+
+export const bookingStatus = pgEnum('booking_status', bookingStatuses)
+export const invoiceStatus = pgEnum('invoice_status', invoiceStatuses)
+
+const tz = (name: string) => timestamp(name, { withTimezone: true })
+
+// exclusion constraint กันจองซ้อนอยู่ใน migration แบบ SQL เพราะ drizzle ยังเขียนไม่ได้
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    resourceId: uuid('resource_id')
+      .notNull()
+      .references(() => resources.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    startsAt: tz('starts_at').notNull(),
+    endsAt: tz('ends_at').notNull(),
+    /** ends_at บวก buffer ณ เวลาที่จอง */
+    blockedUntil: tz('blocked_until').notNull(),
+    /** PENDING ต้องจ่ายก่อนเวลานี้ */
+    dueAt: tz('due_at').notNull(),
+    status: bookingStatus('status').notNull().default('PENDING'),
+    createdAt,
+  },
+  (t) => [check('bookings_time_order', sql`${t.startsAt} < ${t.endsAt} and ${t.endsAt} <= ${t.blockedUntil}`)],
+)
+
+export const invoices = pgTable('invoices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  bookingId: uuid('booking_id')
+    .notNull()
+    .unique()
+    .references(() => bookings.id),
+  /** ราคา ณ เวลาจอง แก้กฎราคาภายหลังบิลเก่าไม่เปลี่ยน */
+  lines: jsonb('lines').$type<PriceLine[]>().notNull(),
+  subtotal: integer('subtotal').notNull(),
+  discount: integer('discount').notNull().default(0),
+  penalty: integer('penalty').notNull().default(0),
+  total: integer('total').notNull(),
+  status: invoiceStatus('status').notNull().default('UNPAID'),
+  createdAt,
+})
+
+export const bookingAuditLogs = pgTable('booking_audit_logs', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  bookingId: uuid('booking_id')
+    .notNull()
+    .references(() => bookings.id, { onDelete: 'cascade' }),
+  fromStatus: bookingStatus('from_status'),
+  toStatus: bookingStatus('to_status').notNull(),
+  /** null คือระบบทำเอง */
+  actorId: uuid('actor_id').references(() => users.id),
+  reason: text('reason').notNull(),
+  createdAt,
+})

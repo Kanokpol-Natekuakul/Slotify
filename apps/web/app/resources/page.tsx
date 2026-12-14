@@ -1,4 +1,5 @@
 import { formatBaht, formatMinute, resource } from '@slotify/shared'
+import Link from 'next/link'
 import { apiGet } from '../../lib/api'
 
 export default async function ResourcesPage() {
@@ -11,7 +12,9 @@ export default async function ResourcesPage() {
       <ul className="cards">
         {resources.map((r) => (
           <li key={r.id} className="card">
-            <h2>{r.name}</h2>
+            <h2>
+              <Link href={`/resources/${r.id}`}>{r.name}</Link>
+            </h2>
             <p>{r.description}</p>
             <p>{formatBaht(r.baseHourlyRate)} ต่อชั่วโมง</p>
             <p className="muted">
