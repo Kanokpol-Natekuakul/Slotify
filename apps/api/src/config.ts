@@ -10,6 +10,8 @@ const schema = z.object({
     .default('http://localhost:3000')
     .transform((value) => value.split(',').map((origin) => origin.trim())),
   COOKIE_SECURE: z.stringbool().default(false),
+  /** ไม่ตั้งค่าคือพิมพ์แจ้งเตือนออก log */
+  DISCORD_WEBHOOK_URL: z.union([z.url(), z.literal('').transform(() => undefined)]).optional(),
   /** ตอนนี้มีแค่ mock ซึ่งให้ผู้ใช้กดจ่ายเองได้ ห้ามใช้กับเงินจริง */
   PAYMENT_PROVIDER: z.enum(['mock']).default('mock'),
   PAYMENT_WEBHOOK_SECRET: z.string().min(16).default('dev-webhook-secret-not-for-production'),

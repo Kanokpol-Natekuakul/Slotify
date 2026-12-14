@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { bookingAuditLogs, bookings } from '../db/schema'
 import { AppError } from '../errors'
+import { enqueue } from '../jobs/outbox'
 
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
@@ -25,6 +26,8 @@ interface Change {
   now: Date
 }
 
+const notifyOn = { CONFIRMED: 'confirmed', CANCELLED: 'cancelled', EXPIRED: 'expired', NO_SHOW: 'no_show' } as const
+
 /** ผู้เรียกต้องล็อกแถว booking (FOR UPDATE) ไว้แล้วใน transaction นี้ */
 export async function transition(tx: Tx, { booking, to, actorId, reason, now }: Change) {
   const invalid = new AppError(409, 'INVALID_TRANSITION', `Cannot change ${booking.status} to ${to}`)
@@ -36,4 +39,6 @@ export async function transition(tx: Tx, { booking, to, actorId, reason, now }: 
     .returning({ id: bookings.id })
   if (updated.length === 0) throw invalid
   await tx.insert(bookingAuditLogs).values({ bookingId: booking.id, fromStatus: booking.status, toStatus: to, actorId, reason, createdAt: now })
+  // แจ้งเตือนเขียนใน transaction เดียวกัน ถ้า rollback ก็ไม่ถูกส่ง
+  if (to in notifyOn) await enqueue(tx, 'notify', { bookingId: booking.id, kind: notifyOn[to as keyof typeof notifyOn] }, { now })
 }

@@ -1,12 +1,22 @@
 import { and, asc, eq, isNull, lt, lte, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { formatDateTime } from '@slotify/shared'
 import type { Tx } from '../bookings/state'
-import { invoices, outboxMessages, paymentTransactions } from '../db/schema'
+import { bookings, invoices, outboxMessages, paymentTransactions, resources } from '../db/schema'
 import type { AppDeps } from '../deps'
 
 const MAX_ATTEMPTS = 8
 
+export const notifications = {
+  confirmed: 'ยืนยันการจองแล้ว',
+  cancelled: 'ยกเลิกการจองแล้ว',
+  expired: 'การจองหมดอายุเพราะไม่ได้ชำระเงิน',
+  no_show: 'ไม่ได้มาตามเวลาที่จอง',
+  reminder: 'ใกล้ถึงเวลาที่จองแล้ว',
+} as const
+
 const messages = {
+  notify: z.object({ bookingId: z.uuid(), kind: z.enum(Object.keys(notifications) as [keyof typeof notifications]) }),
   refund: z.object({ bookingId: z.uuid(), chargeId: z.string(), amount: z.number().int().positive() }),
 }
 type Messages = { [K in keyof typeof messages]: z.infer<(typeof messages)[K]> }
@@ -21,6 +31,16 @@ export async function enqueue<K extends keyof Messages>(tx: Tx, type: K, payload
 type Handlers = { [K in keyof Messages]: (deps: AppDeps, tx: Tx, payload: Messages[K], messageId: number) => Promise<void> }
 
 const handlers: Handlers = {
+  async notify({ notifier }, tx, { bookingId, kind }) {
+    const [row] = await tx
+      .select({ startsAt: bookings.startsAt, room: resources.name })
+      .from(bookings)
+      .innerJoin(resources, eq(resources.id, bookings.resourceId))
+      .where(eq(bookings.id, bookingId))
+    if (!row) return
+    // ช่องแจ้งเตือนอาจเป็นห้องรวม จึงไม่ใส่ชื่อหรืออีเมลผู้จอง
+    await notifier.send(`${notifications[kind]}: ${row.room} ${formatDateTime(row.startsAt)} (#${bookingId.slice(0, 8)})`)
+  },
   async refund({ payments, clock }, tx, { bookingId, chargeId, amount }, messageId) {
     const { refundId } = await payments.refund({ chargeId, amount, idempotencyKey: `outbox-${messageId}` })
     await tx
@@ -34,6 +54,11 @@ const handlers: Handlers = {
       .set({ status: amount < invoice.total ? 'PARTIALLY_REFUNDED' : 'REFUNDED' })
       .where(eq(invoices.id, invoice.id))
   },
+}
+
+function dispatch<K extends keyof Messages>(deps: AppDeps, tx: Tx, type: K, payload: unknown, messageId: number) {
+  // schema ของ type เดียวกับ handler แต่ TypeScript โยงสองตารางให้เองไม่ได้
+  return handlers[type](deps, tx, messages[type].parse(payload) as Messages[K], messageId)
 }
 
 /** ทำงานหนึ่งชิ้น คืน false เมื่อไม่มีงานค้าง */
@@ -52,8 +77,7 @@ async function processOne(deps: AppDeps) {
         .for('update', { skipLocked: true })
       if (!message) return false
       claimed = message.id
-      const type = message.type as keyof Messages
-      await handlers[type](deps, tx, messages[type].parse(message.payload), message.id)
+      await dispatch(deps, tx, message.type as keyof Messages, message.payload, message.id)
       await tx.update(outboxMessages).set({ processedAt: now }).where(eq(outboxMessages.id, message.id))
       return true
     })

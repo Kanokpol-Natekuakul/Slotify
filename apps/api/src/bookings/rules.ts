@@ -1,0 +1,9 @@
+export const FREE_CANCEL_HOURS = 24
+export const LATE_CANCEL_PENALTY_PERCENT = 50
+export const CHECK_IN_EARLY_MINUTES = 15
+export const NO_SHOW_AFTER_MINUTES = 30
+
+export function cancellationPenalty(total: number, startsAt: Date, now: Date) {
+  const hoursLeft = (startsAt.getTime() - now.getTime()) / 3_600_000
+  return hoursLeft >= FREE_CANCEL_HOURS ? 0 : Math.round((total * LATE_CANCEL_PENALTY_PERCENT) / 100)
+}
