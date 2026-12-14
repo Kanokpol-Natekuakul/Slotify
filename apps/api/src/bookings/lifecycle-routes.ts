@@ -32,7 +32,11 @@ export function registerLifecycleRoutes(app: FastifyInstance, deps: AppDeps) {
         .where(and(...inDay)),
     ])
     const byBooking = new Map(people.map(({ bookingId, ...customer }) => [bookingId, customer]))
-    return list.map((b) => ({ ...b, customer: byBooking.get(b.id)! }))
+    // สอง query อ่านคนละจังหวะ การจองที่เพิ่งแทรกเข้ามาอาจยังไม่มีคู่ ให้รอรอบรีเฟรชถัดไป
+    return list.flatMap((b) => {
+      const customer = byBooking.get(b.id)
+      return customer ? [{ ...b, customer }] : []
+    })
   })
 
   for (const [path, action] of [
