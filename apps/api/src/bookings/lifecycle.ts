@@ -1,6 +1,6 @@
 import type { SessionUser } from '@slotify/shared'
-import { and, eq } from 'drizzle-orm'
-import { bookings, invoices, paymentTransactions } from '../db/schema'
+import { and, eq, notExists, sql } from 'drizzle-orm'
+import { bookings, invoices, outboxMessages, paymentTransactions } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { AppError } from '../errors'
 import { enqueue } from '../jobs/outbox'
@@ -42,9 +42,19 @@ export async function cancelBooking({ db, clock }: AppDeps, id: string, actor: S
     const [charge] = await tx
       .select()
       .from(paymentTransactions)
-      .where(and(eq(paymentTransactions.bookingId, id), eq(paymentTransactions.type, 'CHARGE')))
-      .orderBy(paymentTransactions.id)
-      .limit(1)
+      .where(
+        and(
+          eq(paymentTransactions.bookingId, id),
+          eq(paymentTransactions.type, 'CHARGE'),
+          // charge ที่ถูกปฏิเสธ (ยอดผิดหรือจ่ายซ้ำ) เข้าคิวคืนเงินไปแล้ว ต้องเอาใบที่จ่ายการจองจริง
+          notExists(
+            tx
+              .select({ id: outboxMessages.id })
+              .from(outboxMessages)
+              .where(eq(outboxMessages.dedupeKey, sql`'refund:' || ${paymentTransactions.externalTxId}`)),
+          ),
+        ),
+      )
     await enqueue(tx, 'refund', { bookingId: id, chargeId: charge!.externalTxId, amount: refund }, { dedupeKey: `refund:${charge!.externalTxId}`, now })
   })
 }

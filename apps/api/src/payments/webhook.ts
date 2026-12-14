@@ -46,7 +46,8 @@ export async function handleCharge({ db, clock, payments }: AppDeps, event: Char
     }
 
     // เงินเข้ามาแต่ยืนยันการจองไม่ได้ (หมดอายุ ยกเลิก จ่ายซ้ำ หรือยอดไม่ตรง) ต้องคืน
-    if (invoice!.status === 'UNPAID' || invoice!.status === 'VOID') {
+    // ถ้าการจองยังรอจ่าย บิลต้องคงเป็น UNPAID ไว้ คืนเฉพาะเงินที่เข้ามาผิด
+    if (booking.status !== 'PENDING' && (invoice!.status === 'UNPAID' || invoice!.status === 'VOID')) {
       await tx.update(invoices).set({ status: 'REFUND_PENDING' }).where(eq(invoices.id, invoice!.id))
     }
     await enqueue(tx, 'refund', { bookingId, chargeId: transactionId, amount }, { dedupeKey: `refund:${transactionId}`, now })
