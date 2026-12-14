@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { Redis } from 'ioredis'
 import { buildApp } from '../src/app'
-import { createRedisLimiter } from '../src/auth/rate-limit'
+import { createRedisLimiter, REGISTER_LIMIT } from '../src/auth/rate-limit'
 import { hashPassword } from '../src/auth/password'
 import { loadConfig } from '../src/config'
 import { createDb } from '../src/db/client'
@@ -19,12 +19,13 @@ export async function createTestApp() {
   const config = loadConfig({ DATABASE_URL: testDatabaseUrl(), WEB_ORIGIN: ORIGIN, REDIS_URL: redisUrl.toString() })
   const redis = new Redis(config.REDIS_URL)
   const loginLimiter = createRedisLimiter(config.REDIS_URL)
+  const registerLimiter = createRedisLimiter(config.REDIS_URL, REGISTER_LIMIT)
   const database = createDb(config.DATABASE_URL)
   /** เวลาที่เทสกำหนดเอง 2027-01-10 09:00 เวลาไทย */
   const time = { now: new Date('2027-01-10T02:00:00Z') }
   const sent: string[] = []
   const notifier = { send: async (text: string) => void sent.push(text) }
-  const deps = { ...database, config, clock: () => time.now, payments: mockProvider, notifier, loginLimiter }
+  const deps = { ...database, config, clock: () => time.now, payments: mockProvider, notifier, loginLimiter, registerLimiter }
   const app = await buildApp(deps)
 
   return {
@@ -41,6 +42,7 @@ export async function createTestApp() {
     async close() {
       await app.close()
       await loginLimiter.close()
+      await registerLimiter.close()
       redis.disconnect()
       await database.pool.end()
     },

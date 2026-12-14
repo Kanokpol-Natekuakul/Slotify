@@ -20,6 +20,8 @@ export const registerRequest = z.object({
 })
 export const loginRequest = z.object({ email, password: z.string().min(1).max(200) })
 
+export const changePasswordRequest = z.object({ currentPassword: z.string().min(1).max(200), newPassword: registerRequest.shape.password })
+
 export const refreshRequest = z.object({ refreshToken: z.string().min(1).max(200) })
 
 export const tokenPair = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresIn: z.number() })

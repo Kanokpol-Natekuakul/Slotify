@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   BAD_CREDENTIALS: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   TOO_MANY_ATTEMPTS: 'ลองผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่',
   LOGIN_UNAVAILABLE: 'ตอนนี้เข้าสู่ระบบไม่ได้ ลองใหม่ในอีกสักครู่',
+  TOO_MANY_SIGNUPS: 'มีคนสมัครเยอะมากตอนนี้ ลองใหม่ในอีกสักครู่',
+  REGISTER_UNAVAILABLE: 'ตอนนี้สมัครไม่ได้ ลองใหม่ในอีกสักครู่',
   EMAIL_TAKEN: 'อีเมลนี้สมัครไว้แล้ว',
 }
 

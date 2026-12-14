@@ -8,6 +8,8 @@ export interface RateLimiter {
 }
 
 export const LOGIN_LIMIT = { max: 10, windowSeconds: 15 * 60 }
+/** เพดานรวมทั้งระบบ นับตาม IP ไม่ได้ด้วยเหตุผลเดียวกับ login */
+export const REGISTER_LIMIT = { max: 20, windowSeconds: 60 * 60 }
 
 // INCR กับ PEXPIRE ต้องเป็นขั้นเดียว ถ้าแยกกันแล้วโปรเซสตายตรงกลาง key จะไม่มีวันหมดอายุ
 const HIT = `

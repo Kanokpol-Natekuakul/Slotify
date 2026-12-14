@@ -23,9 +23,9 @@ export default async function PortalLayout({ children }: { children: ReactNode }
                 <Link href="/resources">ห้องและอุปกรณ์</Link>
                 <Link href="/bookings">การจองของฉัน</Link>
                 {user.role !== 'member' && <Link href="/staff">หลังร้าน</Link>}
-                <span className="muted hidden md:inline">
+                <Link href="/account" className="muted">
                   {user.name} ({user.role})
-                </span>
+                </Link>
                 <ThemeToggle />
                 <LogoutButton />
               </>

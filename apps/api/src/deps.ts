@@ -17,4 +17,5 @@ export interface JobDeps {
 
 export interface AppDeps extends JobDeps {
   loginLimiter: RateLimiter
+  registerLimiter: RateLimiter
 }
