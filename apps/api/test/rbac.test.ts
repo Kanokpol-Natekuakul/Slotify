@@ -15,6 +15,7 @@ describe('admin access', () => {
     await t.createUser(role)
     const headers = await t.signIn(`${role}@slotify.test`)
     for (const [method, url] of [
+      ['GET', '/api/admin/invoices'],
       ['GET', '/api/admin/resources'],
       ['POST', '/api/admin/resources'],
       ['GET', '/api/admin/rate-rules'],

@@ -15,6 +15,8 @@ export const resourceInput = z
     openMinute: minute,
     closeMinute: minute,
     isActive: z.boolean().default(true),
+    /** ไม่ส่งมาคือคงค่าเดิม */
+    type: z.enum(['ROOM', 'MEETING', 'EQUIPMENT']).optional(),
   })
   .refine((r) => r.openMinute < r.closeMinute, { message: 'open must be before close', path: ['closeMinute'] })
 
@@ -53,6 +55,7 @@ export const adminResource = z.object({
   openMinute: z.number(),
   closeMinute: z.number(),
   isActive: z.boolean(),
+  type: z.enum(['ROOM', 'MEETING', 'EQUIPMENT']),
 })
 export type AdminResource = z.infer<typeof adminResource>
 

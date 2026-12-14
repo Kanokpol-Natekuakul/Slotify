@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { hashPassword } from '../auth/password'
 import { loadConfig } from '../config'
 import { createDb } from './client'
@@ -28,10 +29,11 @@ await db
   .insert(resources)
   .values([
     { name: 'ห้องซ้อมดนตรี A', description: 'กลองชุดและแอมป์ 2 ตัว', baseHourlyRate: 35000, bufferMinutes: 30, openMinute: 600, closeMinute: 1320 },
-    { name: 'ห้องประชุมเล็ก', description: '6 ที่นั่ง มีจอ', baseHourlyRate: 20000, bufferMinutes: 0, openMinute: 480, closeMinute: 1200 },
-    { name: 'ห้องแล็บ 3D printer', description: 'เครื่องพิมพ์ 2 เครื่อง', baseHourlyRate: 15000, bufferMinutes: 60, openMinute: 540, closeMinute: 1080 },
+    { name: 'ห้องประชุมเล็ก', type: 'MEETING', description: '6 ที่นั่ง มีจอ', baseHourlyRate: 20000, bufferMinutes: 0, openMinute: 480, closeMinute: 1200 },
+    { name: 'ห้องแล็บ 3D printer', type: 'EQUIPMENT', description: 'เครื่องพิมพ์ 2 เครื่อง', baseHourlyRate: 15000, bufferMinutes: 60, openMinute: 540, closeMinute: 1080 },
   ])
-  .onConflictDoNothing()
+  // รันซ้ำบนฐานข้อมูลเดิมต้องเติมประเภทให้ห้องตัวอย่างด้วย
+  .onConflictDoUpdate({ target: resources.name, set: { type: sql`excluded.type` } })
 
 if ((await db.select().from(rateRules).limit(1)).length === 0) {
   await db.insert(rateRules).values([

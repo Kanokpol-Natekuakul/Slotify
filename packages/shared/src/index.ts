@@ -28,8 +28,13 @@ export type TokenPair = z.infer<typeof tokenPair>
 export const sessionUser = z.object({ id: z.uuid(), email: z.string(), name: z.string(), role })
 export type SessionUser = z.infer<typeof sessionUser>
 
+export const resourceTypes = ['ROOM', 'MEETING', 'EQUIPMENT'] as const
+export const resourceType = z.enum(resourceTypes)
+export type ResourceType = z.infer<typeof resourceType>
+
 export const resource = z.object({
   id: z.uuid(),
+  type: resourceType,
   name: z.string(),
   description: z.string(),
   baseHourlyRate: z.number().int(),
@@ -40,6 +45,10 @@ export const resource = z.object({
 export type Resource = z.infer<typeof resource>
 
 export * from './booking'
+export * from './console'
+export * from './pricing'
+export * from './policy'
 export * from './format'
 export * from './rates'
 export * from './time'
+export * from './schedule'

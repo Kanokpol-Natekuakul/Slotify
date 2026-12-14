@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
-import { currentUser } from '../lib/api'
 
-export default async function Home() {
-  redirect((await currentUser()) ? '/resources' : '/login')
+export default function Home() {
+  redirect('/resources')
 }

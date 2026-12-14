@@ -1,22 +1,89 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* สีตามสเปก: พื้น Slate, แบรนด์ Royal Blue, สถานะเป็นคู่พื้นอ่อนกับตัวอักษรเข้ม */
 :root {
-  color-scheme: light dark;
-  --line: color-mix(in srgb, currentColor 18%, transparent);
-  --accent: #2f6fed;
+  color-scheme: light;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --line: #e2e8f0;
+  --ink: #0f172a;
+  --soft: #64748b;
+  --brand: #2563eb;
+  --ok-bg: #ecfdf5;
+  --ok: #047857;
+  --warn-bg: #fffbeb;
+  --warn: #b45309;
+  --info-bg: #eff6ff;
+  --info: #1d4ed8;
+  --bad-bg: #fff1f2;
+  --bad: #be123c;
+  --done-bg: #f1f5f9;
+  --done: #475569;
 }
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
-header { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--line); }
-nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-main { max-width: 56rem; margin: 0 auto; padding: 1.25rem; }
-a { color: var(--accent); }
-.brand { font-weight: 700; text-decoration: none; }
-.muted { opacity: 0.65; }
-.error { color: #d33; }
-.cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); padding: 0; list-style: none; }
-.card { border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; }
-form.stack { display: grid; gap: 0.75rem; max-width: 22rem; }
-label { display: grid; gap: 0.25rem; }
-input, select, button { font: inherit; padding: 0.4rem 0.6rem; }
-button { cursor: pointer; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
-.scroll { overflow-x: auto; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --line: #24304a;
+  --ink: #e2e8f0;
+  --soft: #94a3b8;
+  --brand: #3b82f6;
+  --ok-bg: #06281f;
+  --ok: #6ee7b7;
+  --warn-bg: #2e2007;
+  --warn: #fcd34d;
+  --info-bg: #0d2247;
+  --info: #93c5fd;
+  --bad-bg: #350f1b;
+  --bad: #fda4af;
+  --done-bg: #1b2539;
+  --done: #cbd5e1;
+}
+
+@theme inline {
+  --font-sans: var(--font-latin), var(--font-thai), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-brand: var(--brand);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-done: var(--done);
+  --color-done-bg: var(--done-bg);
+}
+
+@layer base {
+  body { background: var(--bg); color: var(--ink); line-height: 1.6; }
+  h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.4; margin-bottom: 0.75rem; }
+  h2 { font-size: 1.1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+  a { color: var(--brand); }
+  input, select, button { border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); padding: 0.4rem 0.75rem; }
+  label { min-width: 0; }
+  label input:not([type="checkbox"], [type="radio"]), label select { width: 100%; min-width: 0; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { opacity: 0.55; }
+  label { display: grid; gap: 0.25rem; }
+  table { border-collapse: collapse; }
+  th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .tabular, table, time { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .muted { color: var(--soft); }
+  .error { color: var(--bad); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); color: var(--ink); padding: 0.4rem 0.85rem; text-decoration: none; font-weight: 500; }
+  .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .badge { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 999px; padding: 0 0.6rem; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+}

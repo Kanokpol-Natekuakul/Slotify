@@ -1,44 +1,26 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IBM_Plex_Sans_Thai, Inter } from 'next/font/google'
 import type { ReactNode } from 'react'
-import { LogoutButton } from '../components/logout-button'
-import { currentUser } from '../lib/api'
+import { Toaster } from 'sonner'
 import './globals.css'
+
+const latin = Inter({ subsets: ['latin'], variable: '--font-latin' })
+const thai = IBM_Plex_Sans_Thai({ subsets: ['thai'], weight: ['400', '500', '600', '700'], variable: '--font-thai' })
 
 export const metadata: Metadata = { title: 'Slotify' }
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const user = await currentUser().catch((error: unknown) => {
-    // error ภายในของ Next ต้องปล่อยผ่าน
-    if (error instanceof Error && 'digest' in error) throw error
-    return null
-  })
+// ต้องรันก่อนวาดหน้า ไม่อย่างนั้นผู้ใช้โหมดมืดจะเห็นจอสว่างวาบ
+const applyTheme = `if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'`
 
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th">
+    <html lang="th" className={`${latin.variable} ${thai.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
+      </head>
       <body>
-        <header>
-          <Link href="/" className="brand">
-            Slotify
-          </Link>
-          <nav>
-            {user ? (
-              <>
-                <Link href="/resources">ห้อง</Link>
-                <Link href="/bookings">การจองของฉัน</Link>
-                {user.role !== 'member' && <Link href="/staff">หน้าร้าน</Link>}
-                {user.role === 'admin' && <Link href="/admin">จัดการ</Link>}
-                <span className="muted">
-                  {user.name} ({user.role})
-                </span>
-                <LogoutButton />
-              </>
-            ) : (
-              <Link href="/login">เข้าสู่ระบบ</Link>
-            )}
-          </nav>
-        </header>
-        <main>{children}</main>
+        {children}
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   )
