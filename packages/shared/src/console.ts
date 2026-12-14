@@ -21,3 +21,14 @@ export const adminInvoice = z.object({
     .array(),
 })
 export type AdminInvoice = z.infer<typeof adminInvoice>
+
+export const adminUser = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  name: z.string(),
+  role: z.enum(['member', 'staff', 'admin']),
+  createdAt: z.string(),
+})
+export type AdminUser = z.infer<typeof adminUser>
+
+export const roleInput = adminUser.pick({ role: true })

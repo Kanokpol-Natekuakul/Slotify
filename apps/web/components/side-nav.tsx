@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarRange, ChartColumn, DoorOpen, Receipt, Store, Tags } from 'lucide-react'
+import { CalendarRange, ChartColumn, DoorOpen, Receipt, Store, Tags, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -12,6 +12,7 @@ const adminLinks = [
   { href: '/admin', label: 'ห้องและอุปกรณ์', icon: DoorOpen },
   { href: '/admin/rates', label: 'กฎราคา', icon: Tags },
   { href: '/admin/invoices', label: 'บิลและการชำระเงิน', icon: Receipt },
+  { href: '/admin/users', label: 'ผู้ใช้', icon: Users },
 ]
 
 export function SideNav({ admin }: { admin: boolean }) {

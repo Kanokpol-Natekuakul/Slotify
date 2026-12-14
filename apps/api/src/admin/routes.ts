@@ -1,4 +1,4 @@
-import { rateRuleInput, resourceInput, type AdminInvoice } from '@slotify/shared'
+import { rateRuleInput, resourceInput, type AdminInvoice, roleInput, type AdminUser } from '@slotify/shared'
 import { asc, desc, eq, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -60,6 +60,30 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AppDeps) {
             .filter((m) => m.bookingId === booking.id)
             .map((m) => ({ type: m.type, amount: m.amount, externalTxId: m.externalTxId, at: m.createdAt.toISOString(), payload: m.rawPayload })),
         }))
+      })
+
+      admin.get('/users', async (): Promise<AdminUser[]> => {
+        const rows = await db
+          .select({ id: users.id, email: users.email, name: users.name, role: users.role, createdAt: users.createdAt })
+          .from(users)
+          .orderBy(asc(users.createdAt), asc(users.email))
+          .limit(500)
+        return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
+      })
+
+      admin.patch('/users/:id', async (request, reply) => {
+        const { id } = z.object({ id: z.uuid() }).parse(request.params)
+        const { role } = roleInput.parse(request.body)
+        await db.transaction(async (tx) => {
+          // ล็อกแถว admin ก่อนนับ ไม่อย่างนั้น admin สองคนลดสิทธิ์กันพร้อมกันได้จนไม่เหลือ
+          const admins = await tx.select({ id: users.id }).from(users).where(eq(users.role, 'admin')).orderBy(asc(users.id)).for('update')
+          if (role !== 'admin' && admins.length === 1 && admins[0]!.id === id) {
+            throw new AppError(409, 'LAST_ADMIN', 'There must be at least one admin')
+          }
+          const updated = await tx.update(users).set({ role }).where(eq(users.id, id)).returning({ id: users.id })
+          if (updated.length === 0) throw new AppError(404, 'NOT_FOUND', 'User not found')
+        })
+        return reply.status(204).send()
       })
 
       admin.get('/resources', () => db.select().from(resources).orderBy(asc(resources.name)))
