@@ -1,3 +1,17 @@
+# ทั้งระบบสำหรับเครื่องตัวเอง: docker compose up -d
+# ค่า default ทั้งหมดเป็นของ dev และเปิด port เฉพาะ 127.0.0.1 ห้ามใช้ตรง ๆ บน server จริง
+x-api: &api
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  image: slotify-api
+  environment: &api-env
+    DATABASE_URL: postgres://slotify:slotify@db:5432/slotify
+    HOST: 0.0.0.0
+    WEB_ORIGIN: http://localhost:3000,http://127.0.0.1:3000
+    PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret-not-for-production}
+    DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+
 services:
   db:
     image: postgres:18-alpine
@@ -10,10 +24,52 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U slotify -d slotify']
+      # ตรวจผ่าน TCP ระหว่าง init ครั้งแรก Postgres ฟังแค่ socket
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U slotify -d slotify']
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # รันครั้งเดียวแล้วจบ: สร้างตารางและข้อมูลตัวอย่าง
+  migrate:
+    <<: *api
+    command: ['sh', '-c', 'node --import tsx src/db/migrate.ts && node --import tsx src/db/seed.ts']
+    environment:
+      <<: *api-env
+      SEED_PASSWORD: ${SEED_PASSWORD:-slotify-dev-password}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/api/health']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *api
+    command: ['node', '--import', 'tsx', 'src/worker.ts']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_URL: http://api:3001
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:

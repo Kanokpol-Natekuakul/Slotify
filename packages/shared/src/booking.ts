@@ -43,3 +43,6 @@ export type Booking = z.infer<typeof booking>
 
 export const busyRange = z.object({ startsAt: z.string(), blockedUntil: z.string() })
 export type BusyRange = z.infer<typeof busyRange>
+
+export const revenueDay = z.object({ date: z.string(), charged: z.number(), refunded: z.number(), net: z.number() })
+export type RevenueDay = z.infer<typeof revenueDay>
