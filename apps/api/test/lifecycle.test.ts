@@ -5,6 +5,7 @@ import { transition } from '../src/bookings/state'
 import { bookings, paymentTransactions } from '../src/db/schema'
 import { drainOutbox } from '../src/jobs/outbox'
 import { tick } from '../src/jobs/tick'
+import { signPayload } from '../src/payments/signature'
 import { createTestApp, type TestApp } from './helpers'
 
 let t: TestApp
@@ -174,5 +175,29 @@ describe('revenue', () => {
       { date: '2027-01-10', charged: 30000, refunded: 0, net: 30000 },
     ])
     expect((await t.app.inject({ url: '/api/staff/revenue', headers: member })).statusCode).toBe(403)
+  })
+})
+
+describe('cancel after a rejected charge', () => {
+  it('refunds the charge that paid the booking, not the one already refunded', async () => {
+    // จ่ายผิดยอดก่อน (ถูกคืน) แล้วจึงจ่ายถูก
+    const charge = async (id: string, amount: number) => {
+      const body = JSON.stringify({ id: `evt_${id}`, type: 'charge.succeeded', data: { transactionId: id, bookingId, amount } })
+      const signature = signPayload(t.deps.config.PAYMENT_WEBHOOK_SECRET, body, t.time.now)
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/webhooks/payments',
+        headers: { 'content-type': 'application/json', 'x-payment-signature': signature },
+        payload: body,
+      })
+    }
+    await charge('ch_wrong', 100)
+    await charge('ch_right', 30000)
+    await drainOutbox(t.deps)
+    at(-25 * 60)
+    await cancel()
+    await drainOutbox(t.deps)
+    expect((await refunds()).map((r) => r.amount).sort((a, b) => a - b)).toEqual([100, 30000])
+    expect((await current()).invoice.status).toBe('REFUNDED')
   })
 })
