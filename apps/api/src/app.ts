@@ -7,6 +7,7 @@ import { registerAuthRoutes } from './auth/routes'
 import { registerBookingRoutes } from './bookings/routes'
 import type { AppDeps } from './deps'
 import { registerErrorHandling } from './errors'
+import { registerPaymentRoutes } from './payments/routes'
 import { registerResourceRoutes } from './resources/routes'
 
 export async function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
@@ -23,6 +24,7 @@ export async function buildApp(deps: AppDeps, options: FastifyServerOptions = {}
   registerResourceRoutes(app, deps)
   registerBookingRoutes(app, deps)
   registerAdminRoutes(app, deps)
+  await registerPaymentRoutes(app, deps)
 
   return app
 }

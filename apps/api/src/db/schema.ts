@@ -1,6 +1,6 @@
 import { bookingStatuses, invoiceStatuses, rateKinds, type PriceLine } from '@slotify/shared'
 import { sql } from 'drizzle-orm'
-import { boolean, check, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 
@@ -130,3 +130,47 @@ export const rateRules = pgTable(
     check('rate_rules_value', sql`${t.value} >= 0`),
   ],
 )
+
+export const paymentType = pgEnum('payment_type', ['CHARGE', 'REFUND'])
+
+export const paymentTransactions = pgTable(
+  'payment_transactions',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id),
+    provider: text('provider').notNull(),
+    externalTxId: text('external_tx_id').notNull(),
+    type: paymentType('type').notNull(),
+    amount: integer('amount').notNull(),
+    rawPayload: jsonb('raw_payload').notNull(),
+    createdAt,
+  },
+  (t) => [unique('payment_transactions_external').on(t.provider, t.externalTxId, t.type)],
+)
+
+/** event ที่รับมาแล้ว provider ส่งซ้ำได้เสมอ */
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.eventId] })],
+)
+
+/** งานที่ต้องทำกับระบบภายนอก เขียนพร้อมการเปลี่ยนข้อมูลใน transaction เดียว แล้ว worker ทำทีหลัง */
+export const outboxMessages = pgTable('outbox_messages', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  type: text('type').notNull(),
+  payload: jsonb('payload').notNull(),
+  /** กันการสร้างงานเดิมซ้ำ เช่น การแจ้งเตือนก่อนถึงเวลา */
+  dedupeKey: text('dedupe_key').unique(),
+  availableAt: tz('available_at').notNull().defaultNow(),
+  attempts: integer('attempts').notNull().default(0),
+  processedAt: tz('processed_at'),
+  lastError: text('last_error'),
+  createdAt,
+})

@@ -4,6 +4,7 @@ import { hashPassword } from '../src/auth/password'
 import { loadConfig } from '../src/config'
 import { createDb } from '../src/db/client'
 import { resources, users } from '../src/db/schema'
+import { mockProvider } from '../src/payments/provider'
 import { testDatabaseUrl } from './env'
 
 export const ORIGIN = 'http://localhost:3000'
@@ -14,7 +15,7 @@ export async function createTestApp() {
   const database = createDb(config.DATABASE_URL)
   /** เวลาที่เทสกำหนดเอง 2027-01-10 09:00 เวลาไทย */
   const time = { now: new Date('2027-01-10T02:00:00Z') }
-  const deps = { ...database, config, clock: () => time.now }
+  const deps = { ...database, config, clock: () => time.now, payments: mockProvider }
   const app = await buildApp(deps)
 
   return {
@@ -23,7 +24,7 @@ export async function createTestApp() {
     time,
     db: database.db,
     async reset() {
-      await database.db.execute(sql`truncate table users, resources, bookings, rate_rules restart identity cascade`)
+      await database.db.execute(sql`truncate table users, resources, bookings, rate_rules, webhook_events, outbox_messages restart identity cascade`)
     },
     async close() {
       await app.close()

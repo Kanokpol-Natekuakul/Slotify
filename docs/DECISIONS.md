@@ -26,3 +26,12 @@
 - **ใบเสนอราคากับการจองใช้ฟังก์ชันเดียวกัน** ราคาที่เห็นก่อนกดตรงกับบิล
 - **สิทธิ์ admin ตรวจด้วย hook ของทั้งกลุ่ม route** (`admin/routes.ts`) route ใหม่ในกลุ่มถูกตรวจอัตโนมัติ
 - **ไม่มีการลบห้อง** ใช้ `isActive` เพราะการจองเก่าอ้างถึง
+
+## 4. การชำระเงินและ worker
+
+- **กันซ้ำสองชั้น** (`payments/webhook.ts`) `webhook_events` กัน event เดิม, unique ของ `payment_transactions` กัน charge เดิมที่มาด้วย event ใหม่
+- **ตรวจ signature กับ body ดิบ** (`payments/signature.ts`) และปฏิเสธ timestamp เก่าเกิน 5 นาที
+- **ล็อก booking ก่อน invoice เสมอ** ลำดับเดียวกันทุกที่จึงไม่ deadlock กันเอง
+- **เงินเข้าแต่ยืนยันไม่ได้ก็ยังบันทึก แล้วคืน** ผ่าน outbox (`jobs/outbox.ts`) ถ้า gateway ล่มจะลองใหม่โดยเว้นช่วงนานขึ้น
+- **Worker ใช้ `SKIP LOCKED`** รันหลายตัวได้ และไม่รอแถวที่ webhook ถืออยู่
+- **Gateway เป็น mock** ผู้ใช้กดจ่ายเองได้ ห้ามใช้กับเงินจริง ของจริงเขียนตาม interface ใน `payments/provider.ts`
