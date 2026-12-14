@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel -r run \"/^dev/\"",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",

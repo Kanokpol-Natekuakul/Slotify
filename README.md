@@ -1,10 +1,22 @@
 # Slotify
 
-ระบบจองทรัพยากรและคิดค่าบริการ แผนอยู่ที่ [docs/PLAN.md](docs/PLAN.md)
+ระบบจองห้องและอุปกรณ์ คิดราคาตามช่วงเวลา และเก็บเงิน ทำเพื่อฝึกทักษะ full-stack
 
-## เริ่มใช้งาน
+## รันทั้งระบบ
 
-ต้องมี Node 24, Docker และ pnpm (`corepack enable pnpm`)
+```bash
+docker compose up -d
+```
+
+- เว็บ: http://localhost:3000
+- เอกสาร API (กดทดลองยิงได้): http://localhost:3000/api/docs
+- บัญชีตัวอย่าง: `admin@slotify.test`, `staff@slotify.test`, `member@slotify.test` รหัสผ่าน `slotify-dev-password`
+
+ค่า default เป็นของเครื่อง dev เท่านั้น และ payment เป็นตัวจำลองที่ผู้ใช้กดจ่ายเองได้ ห้ามนำไปเปิดใช้บน server จริง
+
+## พัฒนา
+
+ต้องมี Node 24, Docker และ pnpm (`corepack enable --install-directory ~/.local/bin pnpm`)
 
 ```bash
 cp .env.example .env
@@ -14,14 +26,44 @@ pnpm db:setup
 pnpm dev
 ```
 
-- เว็บ: http://localhost:3000
-- API: http://localhost:3001/api/health
-- บัญชีตัวอย่าง: `admin@slotify.test`, `staff@slotify.test`, `member@slotify.test` รหัสผ่าน `slotify-dev-password` (ใช้ในเครื่อง dev เท่านั้น)
-
-## ตรวจก่อน push
+`pnpm dev` เปิดเว็บ, API และ worker
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-test ต้องเปิดฐานข้อมูลไว้ (`pnpm db:up`)
+test ใช้ฐานข้อมูล `slotify_test` แยกจากข้อมูล dev
+
+ถ้าแก้ schema ให้รัน `pnpm --filter @slotify/api db:generate` แล้ว `pnpm db:setup`
+
+## สถาปัตยกรรม
+
+```mermaid
+flowchart LR
+  B[Browser] --> W[Next.js :3000]
+  W -->|/api rewrite และ SSR| A[Fastify :3001]
+  A --> D[(PostgreSQL)]
+  K[Worker] --> D
+  K -->|แจ้งเตือน| N[Discord หรือ log]
+  K -->|คืนเงิน| P[Payment provider]
+  P -->|webhook ที่เซ็นชื่อ| A
+```
+
+สถานะการจอง
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING
+  PENDING --> CONFIRMED: จ่ายเงิน
+  PENDING --> CANCELLED
+  PENDING --> EXPIRED: เกิน 15 นาที
+  CONFIRMED --> CHECKED_IN: staff
+  CONFIRMED --> CANCELLED: อาจมีค่าปรับ
+  CONFIRMED --> NO_SHOW: สาย 30 นาที
+  CHECKED_IN --> COMPLETED
+```
+
+## เอกสารอื่น
+
+- [docs/PLAN.md](docs/PLAN.md) แผนและกติกา
+- [docs/DECISIONS.md](docs/DECISIONS.md) ทำไมโค้ดถึงเป็นแบบนี้

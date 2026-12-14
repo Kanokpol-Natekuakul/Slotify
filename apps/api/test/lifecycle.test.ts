@@ -161,3 +161,18 @@ describe('state machine', () => {
     else await expect(work).rejects.toMatchObject({ code: 'INVALID_TRANSITION' })
   })
 })
+
+describe('revenue', () => {
+  it('reports charges minus refunds by Bangkok day, for staff only', async () => {
+    await pay()
+    at(-60)
+    await cancel()
+    await drainOutbox(t.deps)
+    const res = await t.app.inject({ url: '/api/staff/revenue', headers: staff })
+    expect(res.json()).toEqual([
+      { date: '2027-01-11', charged: 0, refunded: 15000, net: -15000 },
+      { date: '2027-01-10', charged: 30000, refunded: 0, net: 30000 },
+    ])
+    expect((await t.app.inject({ url: '/api/staff/revenue', headers: member })).statusCode).toBe(403)
+  })
+})
