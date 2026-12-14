@@ -12,6 +12,7 @@ export function registerResourceRoutes(app: FastifyInstance, deps: AppDeps) {
       .select({
         id: resources.id,
         name: resources.name,
+        type: resources.type,
         description: resources.description,
         baseHourlyRate: resources.baseHourlyRate,
         bufferMinutes: resources.bufferMinutes,

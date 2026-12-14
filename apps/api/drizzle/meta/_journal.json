@@ -43,6 +43,13 @@
       "when": 1797231238506,
       "tag": "0005_real_rage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797233634273,
+      "tag": "0006_soft_azazel",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { bookingStatuses, invoiceStatuses, rateKinds, type PriceLine } from '@slotify/shared'
+import { bookingStatuses, invoiceStatuses, rateKinds, resourceTypes, type PriceLine } from '@slotify/shared'
 import { sql } from 'drizzle-orm'
 import { boolean, check, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
@@ -27,12 +27,15 @@ export const sessions = pgTable('sessions', {
   createdAt,
 })
 
+export const resourceKind = pgEnum('resource_type', resourceTypes)
+
 export const resources = pgTable(
   'resources',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull().unique(),
     description: text('description').notNull().default(''),
+    type: resourceKind('type').notNull().default('ROOM'),
     /** หน่วยสตางค์ */
     baseHourlyRate: integer('base_hourly_rate').notNull(),
     bufferMinutes: integer('buffer_minutes').notNull().default(0),

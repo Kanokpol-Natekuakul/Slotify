@@ -1,9 +1,9 @@
-import { bangkokTime, createBookingRequest, type BusyRange } from '@slotify/shared'
+import { bangkokTime, createBookingRequest, type BookingEvent, type BusyRange } from '@slotify/shared'
 import { and, asc, eq, gt, inArray, lt, ne, or } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { requireUser } from '../auth/guard'
-import { bookings, resources } from '../db/schema'
+import { bookingAuditLogs, bookings, resources } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { AppError } from '../errors'
 import { priceBooking } from '../pricing/price'
@@ -57,6 +57,22 @@ export function registerBookingRoutes(app: FastifyInstance, deps: AppDeps) {
     // ของคนอื่นตอบเหมือนไม่มี จะได้ไม่บอกว่ามี id นี้อยู่
     if (!found) throw new AppError(404, 'NOT_FOUND', 'Booking not found')
     return found
+  })
+
+  app.get('/api/bookings/:id/history', async (request): Promise<BookingEvent[]> => {
+    const user = await requireUser(deps, request)
+    const { id } = idParams.parse(request.params)
+    const own = user.role === 'member' ? [eq(bookings.userId, user.id)] : []
+    const [found] = await db.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.id, id), ...own))
+    if (!found) throw new AppError(404, 'NOT_FOUND', 'Booking not found')
+    const rows = await db.select().from(bookingAuditLogs).where(eq(bookingAuditLogs.bookingId, id)).orderBy(asc(bookingAuditLogs.id))
+    return rows.map((r) => ({
+      fromStatus: r.fromStatus,
+      toStatus: r.toStatus,
+      reason: r.reason,
+      by: r.actorId === null ? 'system' : r.actorId === user.id ? 'you' : 'staff',
+      at: r.createdAt.toISOString(),
+    }))
   })
 
   /** ช่วงราคาตลอดเวลาเปิดของวัน ให้หน้าตารางบอกว่าช่องไหนแพงกว่าปกติ */

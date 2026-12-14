@@ -41,6 +41,16 @@ export const booking = z.object({
 })
 export type Booking = z.infer<typeof booking>
 
+export const bookingEvent = z.object({
+  fromStatus: bookingStatus.nullable(),
+  toStatus: bookingStatus,
+  reason: z.string(),
+  /** ใครเป็นคนทำ โดยไม่บอก id */
+  by: z.enum(['you', 'staff', 'system']),
+  at: z.string(),
+})
+export type BookingEvent = z.infer<typeof bookingEvent>
+
 export const busyRange = z.object({ startsAt: z.string(), blockedUntil: z.string() })
 export type BusyRange = z.infer<typeof busyRange>
 
