@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm บล็อก install script ของ dependency ไว้ก่อน อนุญาตเฉพาะตัวที่จำเป็น
+allowBuilds:
+  esbuild: true
+  sharp: true
