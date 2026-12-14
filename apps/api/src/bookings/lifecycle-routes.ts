@@ -1,4 +1,4 @@
-import { bangkokDate, bangkokTime } from '@slotify/shared'
+import { bangkokDate, bangkokTime, rescheduleRequest } from '@slotify/shared'
 import { and, eq, gte, lt } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -7,10 +7,20 @@ import { bookings, users } from '../db/schema'
 import type { AppDeps } from '../deps'
 import { cancelBooking, checkIn, complete } from './lifecycle'
 import { selectBookings } from './queries'
+import { rescheduleBooking } from './reschedule'
 
 const idParams = z.object({ id: z.uuid() })
 
 export function registerLifecycleRoutes(app: FastifyInstance, deps: AppDeps) {
+  app.patch('/api/bookings/:id', async (request) => {
+    const user = await requireUser(deps, request)
+    const { id } = idParams.parse(request.params)
+    const body = rescheduleRequest.parse(request.body)
+    await rescheduleBooking(deps, id, user, { startsAt: new Date(body.startsAt), endsAt: new Date(body.endsAt) })
+    const [updated] = await selectBookings(deps.db, eq(bookings.id, id))
+    return updated
+  })
+
   app.post('/api/bookings/:id/cancel', async (request) => {
     const user = await requireUser(deps, request)
     const { id } = idParams.parse(request.params)

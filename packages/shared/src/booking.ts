@@ -18,6 +18,8 @@ export const priceLine = z.object({
 })
 export type PriceLine = z.infer<typeof priceLine>
 
+export const rescheduleRequest = z.object({ startsAt: z.iso.datetime({ offset: true }), endsAt: z.iso.datetime({ offset: true }) })
+
 export const createBookingRequest = z.object({
   resourceId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),

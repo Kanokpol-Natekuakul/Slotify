@@ -65,11 +65,13 @@ export async function queueReminders({ db, clock }: JobDeps) {
   const soon = new Date(now.getTime() + REMIND_BEFORE_MINUTES * 60_000)
   await db.transaction(async (tx) => {
     const upcoming = await tx
-      .select({ id: bookings.id })
+      .select({ id: bookings.id, startsAt: bookings.startsAt })
       .from(bookings)
       .where(and(eq(bookings.status, 'CONFIRMED'), gt(bookings.startsAt, now), lte(bookings.startsAt, soon)))
-    // dedupeKey ทำให้แต่ละการจองถูกเตือนครั้งเดียว
-    for (const { id } of upcoming) await enqueue(tx, 'notify', { bookingId: id, kind: 'reminder' }, { dedupeKey: `reminder:${id}`, now })
+    // dedupeKey ทำให้แต่ละเวลาที่จองถูกเตือนครั้งเดียว ถ้าเลื่อนเวลาก็เตือนใหม่
+    for (const { id, startsAt } of upcoming) {
+      await enqueue(tx, 'notify', { bookingId: id, kind: 'reminder' }, { dedupeKey: `reminder:${id}:${startsAt.toISOString()}`, now })
+    }
   })
 }
 

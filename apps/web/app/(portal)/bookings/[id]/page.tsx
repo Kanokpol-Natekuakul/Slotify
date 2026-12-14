@@ -1,4 +1,4 @@
-import { booking, bookingEvent, formatBaht } from '@slotify/shared'
+import { booking, bookingEvent, formatBaht, FREE_CANCEL_HOURS } from '@slotify/shared'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { Badge } from '../../../../components/badge'
@@ -18,6 +18,10 @@ const reasons: Record<string, string> = {
   'time ended': 'หมดเวลาใช้งาน',
   'payment window passed': 'ไม่ได้ชำระในเวลา',
   'did not check in': 'ไม่ได้มาเช็คอิน',
+}
+const describe = (reason: string) => {
+  const moved = /^rescheduled from (.+)$/.exec(reason)?.[1]
+  return moved ? `เลื่อนเวลา จาก ${dayShort(moved)} ${clock(moved)}` : (reasons[reason] ?? reason)
 }
 const actors = { you: 'คุณ', staff: 'พนักงาน', system: 'ระบบ' }
 
@@ -76,7 +80,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
               {history.map((event) => (
                 <li key={`${event.at}-${event.toStatus}`} className="relative pb-4 pl-4 last:pb-0">
                   <span className="absolute top-2 -left-[5px] size-2 rounded-full bg-brand" />
-                  <p className="font-medium">{reasons[event.reason] ?? event.reason}</p>
+                  <p className="font-medium">{describe(event.reason)}</p>
                   <p className="muted tabular text-sm">
                     {dayShort(event.at)} {clock(event.at)}, โดย{actors[event.by]}
                   </p>
@@ -91,6 +95,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             <PaymentPanel bookingId={found.id} dueAt={found.dueAt} />
           ) : (
             <p className="muted">ไม่มีรายการที่ต้องชำระ</p>
+          )}
+          {cancellable && (found.status === 'PENDING' || Date.parse(found.startsAt) - Date.now() > FREE_CANCEL_HOURS * 3600_000) && (
+            <Link className="btn block text-center no-underline" href={`/bookings/${found.id}/reschedule`}>
+              เลื่อนเวลา
+            </Link>
           )}
           {cancellable && <CancelDialog booking={found} />}
         </aside>

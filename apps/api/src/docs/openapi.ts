@@ -2,7 +2,8 @@ import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import {
   changePasswordRequest,
-  roleInput, createBookingRequest, loginRequest, rateRuleInput, refreshRequest, registerRequest, resourceInput } from '@slotify/shared'
+  roleInput,
+  rescheduleRequest, createBookingRequest, loginRequest, rateRuleInput, refreshRequest, registerRequest, resourceInput } from '@slotify/shared'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
@@ -35,6 +36,7 @@ export const routeDocs: Record<string, RouteDoc> = {
   'PATCH /api/admin/users/:id': { summary: 'เปลี่ยนสิทธิ์ผู้ใช้ (admin)', body: roleInput },
   'GET /api/admin/invoices': { summary: 'บิลและการรับคืนเงินล่าสุด (admin)' },
   'POST /api/auth/password': { summary: 'เปลี่ยนรหัสผ่าน แล้วเครื่องอื่นหลุด', body: changePasswordRequest },
+  'PATCH /api/bookings/:id': { summary: 'เลื่อนเวลาจองในห้องเดิม', body: rescheduleRequest },
   'GET /api/bookings/:id/history': { summary: 'ประวัติสถานะของการจอง' },
   'POST /api/bookings/:id/cancel': { summary: 'ยกเลิก คิดค่าปรับตามเวลาที่เหลือ' },
   'POST /api/bookings/:id/checkout': { summary: 'ขอลิงก์ชำระเงิน' },
