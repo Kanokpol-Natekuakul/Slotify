@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Calendar } from '../../../../components/calendar'
 import { SlotPicker } from '../../../../components/slot-picker'
+import { photoUrl } from '../../../../lib/photo'
 import { apiGet, currentUser } from '../../../../lib/api'
 import { myBookings, roomDay, typeInfo } from '../../../../lib/rooms'
 import { dayLong, pickDate, today } from '../../../../lib/time'
@@ -34,6 +35,9 @@ export default async function ResourcePage({ params, searchParams }: Props) {
         <ArrowLeft className="size-4" /> ห้องทั้งหมด
       </Link>
       <h1>{room.name}</h1>
+      {photoUrl(room) && (
+        <img src={photoUrl(room)} alt={`รูปของ ${room.name}`} className="mb-4 max-h-72 w-full rounded-xl object-cover" />
+      )}
       <p className="muted mb-4">
         {typeInfo[room.type].label}, {room.description}. เปิด {formatMinute(room.openMinute)} - {formatMinute(room.closeMinute)}, เริ่มต้น{' '}
         {formatBaht(room.baseHourlyRate)} ต่อชั่วโมง

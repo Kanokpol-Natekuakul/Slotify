@@ -69,3 +69,38 @@ describe('user management', () => {
     expect(left.rows[0].n).toBeGreaterThan(0)
   })
 })
+
+describe('room photos', () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)])
+
+  async function upload(body: Buffer, type = 'image/png') {
+    await t.createUser('admin')
+    const room = await t.createResource()
+    const headers = await t.signIn('admin@slotify.test')
+    const url = `/api/admin/resources/${room.id}/photo`
+    const res = await t.app.inject({ method: 'PUT', url, headers: { ...headers, 'content-type': type }, payload: body })
+    return { res, room, headers, url }
+  }
+
+  it('stores a photo that anyone can see, and removes it again', async () => {
+    const { res, room, headers, url } = await upload(png)
+    expect(res.statusCode).toBe(204)
+    const got = await t.app.inject({ url: `/api/resources/${room.id}/photo` })
+    expect(got.headers['content-type']).toBe('image/png')
+    expect(got.rawPayload.equals(png)).toBe(true)
+    expect((await t.app.inject({ url: '/api/resources' })).json()[0].photoVersion).toBeGreaterThan(0)
+
+    await t.app.inject({ method: 'DELETE', url, headers })
+    expect((await t.app.inject({ url: `/api/resources/${room.id}/photo` })).statusCode).toBe(404)
+  })
+
+  it('judges the file by its bytes, not the declared type', async () => {
+    const { res } = await upload(Buffer.from('<svg onload="alert(1)"/>'), 'image/png')
+    expect(res.json().error.code).toBe('BAD_IMAGE')
+  })
+
+  it('refuses a file over 1 MB', async () => {
+    const { res } = await upload(Buffer.concat([png, Buffer.alloc(1024 * 1024)]))
+    expect(res.statusCode).toBe(413)
+  })
+})

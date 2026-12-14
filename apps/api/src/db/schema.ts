@@ -1,6 +1,9 @@
 import { bookingStatuses, invoiceStatuses, rateKinds, resourceTypes, type PriceLine } from '@slotify/shared'
 import { sql } from 'drizzle-orm'
-import { boolean, check, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import {
+  customType, boolean, check, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 
 const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 
@@ -51,6 +54,16 @@ export const resources = pgTable(
     check('resources_hours_valid', sql`${t.openMinute} >= 0 and ${t.openMinute} < ${t.closeMinute} and ${t.closeMinute} <= 1440`),
   ],
 )
+
+/** แยกตาราง query รายการห้องจะได้ไม่ดึงตัวรูปมาด้วย เก็บในฐานข้อมูลเพราะ host ฟรีไม่เก็บไฟล์บนดิสก์ */
+export const resourcePhotos = pgTable('resource_photos', {
+  resourceId: uuid('resource_id')
+    .primaryKey()
+    .references(() => resources.id, { onDelete: 'cascade' }),
+  contentType: text('content_type').notNull(),
+  bytes: bytea('bytes').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+})
 
 export const bookingStatus = pgEnum('booking_status', bookingStatuses)
 export const invoiceStatus = pgEnum('invoice_status', invoiceStatuses)

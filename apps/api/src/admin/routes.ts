@@ -1,10 +1,11 @@
 import { rateRuleInput, resourceInput, type AdminInvoice, roleInput, type AdminUser } from '@slotify/shared'
-import { asc, desc, eq, inArray } from 'drizzle-orm'
+import { asc, desc, eq, getTableColumns, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { requireRole } from '../auth/guard'
-import { bookings, invoices, paymentTransactions, rateRules, resources, users } from '../db/schema'
+import { bookings, invoices, paymentTransactions, rateRules, resourcePhotos, resources, users } from '../db/schema'
 import type { AppDeps } from '../deps'
+import { imageType, MAX_PHOTO_BYTES, photoVersion } from '../resources/photo'
 import { AppError, isPgError } from '../errors'
 
 const idParams = z.object({ id: z.uuid() })
@@ -86,7 +87,36 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AppDeps) {
         return reply.status(204).send()
       })
 
-      admin.get('/resources', () => db.select().from(resources).orderBy(asc(resources.name)))
+      admin.get('/resources', () =>
+        db
+          .select({ ...getTableColumns(resources), photoVersion })
+          .from(resources)
+          .leftJoin(resourcePhotos, eq(resourcePhotos.resourceId, resources.id))
+          .orderBy(asc(resources.name)),
+      )
+
+      // plugin แยก เพื่อให้ route รูปรับ body ดิบโดยไม่กระทบ route อื่น ยังอยู่ใต้การตรวจสิทธิ์ของ admin
+      admin.register(async (files) => {
+        files.removeAllContentTypeParsers()
+        files.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => done(null, body))
+
+        files.put('/resources/:id/photo', { bodyLimit: MAX_PHOTO_BYTES }, async (request, reply) => {
+          const { id } = idParams.parse(request.params)
+          const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0)
+          const contentType = imageType(bytes)
+          if (!contentType) throw new AppError(400, 'BAD_IMAGE', 'Upload a JPEG, PNG or WebP image')
+          const photo = { contentType, bytes, updatedAt: deps.clock() }
+          await orConflict(db.insert(resourcePhotos).values({ resourceId: id, ...photo }).onConflictDoUpdate({ target: resourcePhotos.resourceId, set: photo }))
+          return reply.status(204).send()
+        })
+
+        files.delete('/resources/:id/photo', async (request, reply) => {
+          const { id } = idParams.parse(request.params)
+          await db.delete(resourcePhotos).where(eq(resourcePhotos.resourceId, id))
+          return reply.status(204).send()
+        })
+      })
+
 
       admin.post('/resources', async (request, reply) => {
         const values = resourceInput.parse(request.body)

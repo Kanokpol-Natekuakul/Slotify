@@ -2,6 +2,7 @@ import { bangkokTime, formatBaht, formatMinute, resource, resourceTypes } from '
 import { Zap } from 'lucide-react'
 import Link from 'next/link'
 import { Mascot } from '../../../components/mascot'
+import { photoUrl } from '../../../lib/photo'
 import { apiGet, currentUser } from '../../../lib/api'
 import { availability, myBookings, roomDay, typeInfo } from '../../../lib/rooms'
 import { toneClass } from '../../../lib/status'
@@ -58,9 +59,13 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
           return (
             <li key={room.id}>
               <Link href={`/resources/${room.id}?date=${date}`} className="card flex h-full flex-col gap-3 text-ink no-underline transition-colors hover:border-brand">
-                <div className="flex h-24 items-center justify-center rounded-lg bg-done-bg text-soft">
-                  <Icon className="size-10" strokeWidth={1.5} />
-                </div>
+                {photoUrl(room) ? (
+                  <img src={photoUrl(room)} alt="" className="h-36 w-full rounded-lg object-cover" loading="lazy" />
+                ) : (
+                  <div className="flex h-36 items-center justify-center rounded-lg bg-done-bg text-soft">
+                    <Icon className="size-10" strokeWidth={1.5} />
+                  </div>
+                )}
                 <div>
                   <p className="font-semibold">{room.name}</p>
                   <p className="muted text-sm">

@@ -8,6 +8,7 @@ const messages: Record<string, string> = {
   LAST_ADMIN: 'ต้องมีผู้ดูแลระบบอย่างน้อยหนึ่งคน',
   PRICE_CHANGED: 'เวลาใหม่ราคาไม่เท่าเดิม ถ้าต้องการเวลานี้ให้ยกเลิกแล้วจองใหม่',
   RESCHEDULE_TOO_LATE: 'ใกล้ถึงเวลาจองแล้ว เลื่อนไม่ได้',
+  BAD_IMAGE: 'รองรับเฉพาะรูป JPEG, PNG หรือ WebP',
   NAME_TAKEN: 'ชื่อนี้ถูกใช้แล้ว',
   NOT_PAYABLE: 'รายการนี้ชำระเงินไม่ได้แล้ว',
   ALREADY_STARTED: 'การจองนี้เริ่มไปแล้ว ยกเลิกไม่ได้',

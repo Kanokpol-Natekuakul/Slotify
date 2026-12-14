@@ -50,6 +50,13 @@
       "when": 1797233634273,
       "tag": "0006_soft_azazel",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797235782543,
+      "tag": "0007_zippy_unus",
+      "breakpoints": true
     }
   ]
 }
