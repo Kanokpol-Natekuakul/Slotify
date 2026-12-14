@@ -35,7 +35,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.post('/api/auth/login', async (request, reply): Promise<SessionUser> => {
     const { email, password } = loginRequest.parse(request.body)
-    const user = await checkCredentials(db, email, password)
+    const user = await checkCredentials(deps, email, password)
     await startSession(reply, user.id)
     return user
   })

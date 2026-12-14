@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { formatDateTime } from '@slotify/shared'
 import type { Tx } from '../bookings/state'
 import { bookings, invoices, outboxMessages, paymentTransactions, resources } from '../db/schema'
-import type { AppDeps } from '../deps'
+import type { JobDeps } from '../deps'
 
 const MAX_ATTEMPTS = 8
 
@@ -28,7 +28,7 @@ export async function enqueue<K extends keyof Messages>(tx: Tx, type: K, payload
     .onConflictDoNothing()
 }
 
-type Handlers = { [K in keyof Messages]: (deps: AppDeps, tx: Tx, payload: Messages[K], messageId: number) => Promise<void> }
+type Handlers = { [K in keyof Messages]: (deps: JobDeps, tx: Tx, payload: Messages[K], messageId: number) => Promise<void> }
 
 const handlers: Handlers = {
   async notify({ notifier }, tx, { bookingId, kind }) {
@@ -56,13 +56,13 @@ const handlers: Handlers = {
   },
 }
 
-function dispatch<K extends keyof Messages>(deps: AppDeps, tx: Tx, type: K, payload: unknown, messageId: number) {
+function dispatch<K extends keyof Messages>(deps: JobDeps, tx: Tx, type: K, payload: unknown, messageId: number) {
   // schema ของ type เดียวกับ handler แต่ TypeScript โยงสองตารางให้เองไม่ได้
   return handlers[type](deps, tx, messages[type].parse(payload) as Messages[K], messageId)
 }
 
 /** ทำงานหนึ่งชิ้น คืน false เมื่อไม่มีงานค้าง */
-async function processOne(deps: AppDeps) {
+async function processOne(deps: JobDeps) {
   const now = deps.clock()
   let claimed: number | undefined
   try {
@@ -96,7 +96,7 @@ async function processOne(deps: AppDeps) {
   }
 }
 
-export async function drainOutbox(deps: AppDeps) {
+export async function drainOutbox(deps: JobDeps) {
   let processed = 0
   while (processed < 100 && (await processOne(deps))) processed++
   return processed

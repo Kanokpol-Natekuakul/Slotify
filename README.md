@@ -59,6 +59,7 @@ flowchart LR
   B[Browser] --> W[Next.js :3000]
   W -->|/api rewrite และ SSR| A[Fastify :3001]
   A --> D[(PostgreSQL)]
+  A -->|นับ login ผิด| R[(Redis)]
   K[Worker] --> D
   K -->|แจ้งเตือน| N[Discord หรือ log]
   K -->|คืนเงิน| P[Payment provider]

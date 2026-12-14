@@ -8,6 +8,7 @@ export class AppError extends Error {
     readonly statusCode: number,
     readonly code: string,
     message: string,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message)
   }
@@ -23,6 +24,7 @@ export function registerErrorHandling(app: FastifyInstance) {
   app.setErrorHandler((error, request, reply) => {
     const { statusCode, code, message } = toClientError(error)
     if (statusCode >= 500) request.log.error(error)
+    if (error instanceof AppError && error.retryAfterSeconds) reply.header('retry-after', error.retryAfterSeconds)
     return reply.status(statusCode).send({ error: { code, message } } satisfies ErrorResponse)
   })
 
