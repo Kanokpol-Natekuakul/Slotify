@@ -36,6 +36,20 @@ test ใช้ฐานข้อมูล `slotify_test` แยกจากข�
 
 ถ้าแก้ schema ให้รัน `pnpm --filter @slotify/api db:generate` แล้ว `pnpm db:setup`
 
+## ใช้ผ่าน CLI
+
+CLI ใช้ JWT ไม่ใช้ cookie เก็บ token ที่ `~/.config/slotify/tokens.json`
+
+```bash
+pnpm cli login member@slotify.test
+pnpm cli rooms
+pnpm cli book <roomId> 2027-01-11T13:00 2027-01-11T14:00
+pnpm cli bookings
+pnpm cli logout
+```
+
+เวลาที่ใส่เป็นเวลาไทย ตั้ง `SLOTIFY_URL` ได้ถ้า API ไม่ได้อยู่ที่ `http://127.0.0.1:3000`
+
 ## สถาปัตยกรรม
 
 ```mermaid

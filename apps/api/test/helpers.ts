@@ -28,7 +28,7 @@ export async function createTestApp() {
     db: database.db,
     async reset() {
       sent.length = 0
-      await database.db.execute(sql`truncate table users, resources, bookings, rate_rules, webhook_events, outbox_messages restart identity cascade`)
+      await database.db.execute(sql`truncate table users, resources, bookings, rate_rules, webhook_events, outbox_messages, refresh_tokens restart identity cascade`)
     },
     async close() {
       await app.close()

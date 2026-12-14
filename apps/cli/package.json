@@ -1,0 +1,16 @@
+{
+  "name": "@slotify/cli",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@slotify/shared": "workspace:*",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5"
+  }
+}

@@ -174,3 +174,17 @@ export const outboxMessages = pgTable('outbox_messages', {
   lastError: text('last_error'),
   createdAt,
 })
+
+export const refreshTokens = pgTable('refresh_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** token ที่หมุนต่อกันจากการ login ครั้งเดียว ใช้เพิกถอนยกชุด */
+  familyId: uuid('family_id').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: tz('expires_at').notNull(),
+  usedAt: tz('used_at'),
+  revokedAt: tz('revoked_at'),
+  createdAt,
+})

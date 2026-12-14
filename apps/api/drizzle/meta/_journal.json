@@ -36,6 +36,13 @@
       "when": 1797230691543,
       "tag": "0004_tricky_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797231238506,
+      "tag": "0005_real_rage",
+      "breakpoints": true
     }
   ]
 }

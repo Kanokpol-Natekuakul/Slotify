@@ -10,6 +10,7 @@
     "dev": "pnpm --parallel -r run \"/^dev/\"",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
+    "cli": "pnpm --silent --filter @slotify/cli start",
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
