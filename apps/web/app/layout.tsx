@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
+import { Anuphan } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LogoutButton } from '../components/logout-button'
 import { currentUser } from '../lib/api'
 import './globals.css'
+
+const font = Anuphan({ subsets: ['thai', 'latin'], variable: '--font' })
 
 export const metadata: Metadata = { title: 'Slotify' }
 
@@ -15,7 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   })
 
   return (
-    <html lang="th">
+    <html lang="th" className={font.variable}>
       <body>
         <header>
           <Link href="/" className="brand">
@@ -28,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link href="/bookings">การจองของฉัน</Link>
                 {user.role !== 'member' && <Link href="/staff">หน้าร้าน</Link>}
                 {user.role === 'admin' && <Link href="/admin">จัดการ</Link>}
-                <span className="muted">
+                <span className="muted who">
                   {user.name} ({user.role})
                 </span>
                 <LogoutButton />

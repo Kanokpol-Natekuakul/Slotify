@@ -1,5 +1,15 @@
 import { errorResponse } from '@slotify/shared'
 
+/** ข้อความจาก API เป็นภาษาอังกฤษสำหรับ client ทุกชนิด หน้าเว็บแปลเฉพาะรหัสที่ผู้ใช้เจอได้ */
+const messages: Record<string, string> = {
+  SLOT_TAKEN: 'มีคนจองช่วงนี้ไปแล้ว เลือกช่วงอื่น',
+  TOO_MANY_PENDING: 'คุณมีรายการรอจ่ายครบ 3 รายการแล้ว จ่ายหรือยกเลิกก่อนจองเพิ่ม',
+  BAD_CREDENTIALS: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  TOO_MANY_ATTEMPTS: 'ลองผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่',
+  LOGIN_UNAVAILABLE: 'ตอนนี้เข้าสู่ระบบไม่ได้ ลองใหม่ในอีกสักครู่',
+  EMAIL_TAKEN: 'อีเมลนี้สมัครไว้แล้ว',
+}
+
 /** เรียก API จากเบราว์เซอร์ โยน Error พร้อมข้อความจาก server */
 export async function apiSend(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) {
   const res = await fetch(path, {
@@ -10,7 +20,8 @@ export async function apiSend(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path:
   const data: unknown = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) {
     const parsed = errorResponse.safeParse(data)
-    throw new Error(parsed.success ? parsed.data.error.message : `คำขอล้มเหลว (${res.status})`)
+    if (!parsed.success) throw new Error(`คำขอล้มเหลว (${res.status})`)
+    throw new Error(messages[parsed.data.error.code] ?? parsed.data.error.message)
   }
   return data
 }

@@ -24,6 +24,7 @@ export const routeDocs: Record<string, RouteDoc> = {
   'POST /api/token/revoke': { summary: 'เพิกถอน refresh token ทั้งชุด', body: refreshRequest },
   'GET /api/resources': { summary: 'รายการห้อง' },
   'GET /api/resources/:id/busy': { summary: 'ช่วงที่ไม่ว่างของวัน', query: dateQuery },
+  'GET /api/resources/:id/prices': { summary: 'ช่วงราคาของวัน', query: dateQuery },
   'POST /api/bookings/quote': { summary: 'คำนวณราคาก่อนจอง', body: createBookingRequest },
   'POST /api/bookings': { summary: 'จอง', body: createBookingRequest },
   'GET /api/bookings': { summary: 'การจองของฉัน' },

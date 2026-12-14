@@ -59,6 +59,17 @@ export function registerBookingRoutes(app: FastifyInstance, deps: AppDeps) {
     return found
   })
 
+  /** ช่วงราคาตลอดเวลาเปิดของวัน ให้หน้าตารางบอกว่าช่องไหนแพงกว่าปกติ */
+  app.get('/api/resources/:id/prices', async (request) => {
+    await requireUser(deps, request)
+    const { id } = idParams.parse(request.params)
+    const { date } = z.object({ date: z.iso.date() }).parse(request.query)
+    const [resource] = await db.select().from(resources).where(and(eq(resources.id, id), eq(resources.isActive, true)))
+    if (!resource) throw new AppError(404, 'NOT_FOUND', 'Resource not found')
+    const rules = await rulesForResource(db, id)
+    return priceBooking(resource.baseHourlyRate, rules, bangkokTime(date, resource.openMinute), bangkokTime(date, resource.closeMinute)).lines
+  })
+
   app.get('/api/resources/:id/busy', async (request): Promise<BusyRange[]> => {
     await requireUser(deps, request)
     const { id } = idParams.parse(request.params)
