@@ -1,6 +1,6 @@
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { createBookingRequest, loginRequest, rateRuleInput, registerRequest, resourceInput } from '@slotify/shared'
+import { createBookingRequest, loginRequest, rateRuleInput, refreshRequest, registerRequest, resourceInput } from '@slotify/shared'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
@@ -19,6 +19,9 @@ export const routeDocs: Record<string, RouteDoc> = {
   'POST /api/auth/login': { summary: 'เข้าสู่ระบบ ได้ session cookie', body: loginRequest },
   'POST /api/auth/logout': { summary: 'ออกจากระบบ' },
   'GET /api/auth/me': { summary: 'ผู้ใช้ปัจจุบัน' },
+  'POST /api/token': { summary: 'ออก access และ refresh token สำหรับ API client', body: loginRequest },
+  'POST /api/token/refresh': { summary: 'แลก token ชุดใหม่ refresh token เดิมใช้ไม่ได้อีก', body: refreshRequest },
+  'POST /api/token/revoke': { summary: 'เพิกถอน refresh token ทั้งชุด', body: refreshRequest },
   'GET /api/resources': { summary: 'รายการห้อง' },
   'GET /api/resources/:id/busy': { summary: 'ช่วงที่ไม่ว่างของวัน', query: dateQuery },
   'POST /api/bookings/quote': { summary: 'คำนวณราคาก่อนจอง', body: createBookingRequest },
@@ -49,6 +52,9 @@ export async function registerApiDocs(app: FastifyInstance) {
 
   await app.register(swagger, {
     openapi: {
+      components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+      // ให้ Swagger UI มีปุ่ม Authorize ใส่ access token ได้ ถ้าไม่ใส่จะใช้ cookie
+      security: [{ bearer: [] }, {}],
       info: { title: 'Slotify API', version: '1.0.0', description: 'เรียก POST /api/auth/login ก่อน เบราว์เซอร์จะเก็บ cookie ให้เอง' },
     },
   })

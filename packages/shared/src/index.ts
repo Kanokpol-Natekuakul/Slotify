@@ -20,6 +20,11 @@ export const registerRequest = z.object({
 })
 export const loginRequest = z.object({ email, password: z.string().min(1).max(200) })
 
+export const refreshRequest = z.object({ refreshToken: z.string().min(1).max(200) })
+
+export const tokenPair = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresIn: z.number() })
+export type TokenPair = z.infer<typeof tokenPair>
+
 export const sessionUser = z.object({ id: z.uuid(), email: z.string(), name: z.string(), role })
 export type SessionUser = z.infer<typeof sessionUser>
 

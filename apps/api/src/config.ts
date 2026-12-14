@@ -10,6 +10,7 @@ const schema = z.object({
     .default('http://localhost:3000')
     .transform((value) => value.split(',').map((origin) => origin.trim())),
   COOKIE_SECURE: z.stringbool().default(false),
+  JWT_SECRET: z.string().min(32).default('dev-jwt-secret-not-for-production-use'),
   /** ไม่ตั้งค่าคือพิมพ์แจ้งเตือนออก log */
   DISCORD_WEBHOOK_URL: z.union([z.url(), z.literal('').transform(() => undefined)]).optional(),
   /** ตอนนี้มีแค่ mock ซึ่งให้ผู้ใช้กดจ่ายเองได้ ห้ามใช้กับเงินจริง */
