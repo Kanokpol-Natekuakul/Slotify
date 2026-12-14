@@ -7,7 +7,7 @@ import { issueTokens, revokeTokens, rotateTokens } from './tokens'
 export function registerTokenRoutes(app: FastifyInstance, deps: AppDeps) {
   app.post('/api/token', async (request) => {
     const { email, password } = loginRequest.parse(request.body)
-    const user = await checkCredentials(deps.db, email, password)
+    const user = await checkCredentials(deps, email, password)
     return issueTokens(deps, user.id)
   })
 

@@ -2,13 +2,13 @@ import { and, asc, eq, gt, lt, lte } from 'drizzle-orm'
 import { expireBooking } from '../bookings/expire'
 import { bookings } from '../db/schema'
 import { NO_SHOW_AFTER_MINUTES } from '../bookings/rules'
-import type { AppDeps } from '../deps'
+import type { JobDeps } from '../deps'
 import { transition } from '../bookings/state'
 import { drainOutbox, enqueue } from './outbox'
 
 const REMIND_BEFORE_MINUTES = 60
 
-export async function expireDueBookings({ db, clock }: AppDeps) {
+export async function expireDueBookings({ db, clock }: JobDeps) {
   const now = clock()
   return db.transaction(async (tx) => {
     const due = await tx
@@ -25,7 +25,7 @@ export async function expireDueBookings({ db, clock }: AppDeps) {
 }
 
 /** ไม่ check-in ภายในเวลาผ่อนผัน: ปล่อยห้อง เงินไม่คืน */
-export async function markNoShows({ db, clock }: AppDeps) {
+export async function markNoShows({ db, clock }: JobDeps) {
   const now = clock()
   const cutoff = new Date(now.getTime() - NO_SHOW_AFTER_MINUTES * 60_000)
   return db.transaction(async (tx) => {
@@ -43,7 +43,7 @@ export async function markNoShows({ db, clock }: AppDeps) {
   })
 }
 
-export async function completeFinished({ db, clock }: AppDeps) {
+export async function completeFinished({ db, clock }: JobDeps) {
   const now = clock()
   return db.transaction(async (tx) => {
     const done = await tx
@@ -60,7 +60,7 @@ export async function completeFinished({ db, clock }: AppDeps) {
   })
 }
 
-export async function queueReminders({ db, clock }: AppDeps) {
+export async function queueReminders({ db, clock }: JobDeps) {
   const now = clock()
   const soon = new Date(now.getTime() + REMIND_BEFORE_MINUTES * 60_000)
   await db.transaction(async (tx) => {
@@ -74,7 +74,7 @@ export async function queueReminders({ db, clock }: AppDeps) {
 }
 
 /** งานเบื้องหลังหนึ่งรอบ รันซ้ำได้โดยไม่เกิดผลซ้ำ */
-export async function tick(deps: AppDeps) {
+export async function tick(deps: JobDeps) {
   await expireDueBookings(deps)
   await markNoShows(deps)
   await completeFinished(deps)

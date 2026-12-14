@@ -37,7 +37,7 @@ TypeScript ทั้งหมด ตัว library ด้านล่างเ�
 
 - Auth หลักคือ session cookie (`HttpOnly`, `Secure`, `SameSite`) พร้อมกัน CSRF เก็บ session ใน Postgres ไม่ใช้ Redis
 - JWT อยู่ในแผน ทำหลังระบบหลักเสร็จ และมีผู้ใช้จริงคือ CLI เล็ก ๆ ที่เรียก API จองห้อง ใช้ access token อายุสั้น กับ refresh token ที่เก็บเป็น hash, หมุนทุกครั้งที่ใช้ และเพิกถอนได้
-- Redis เป็นแบบฝึกเสริมหลังจบ เช่น rate limit หน้า login
+- Redis ใช้นับการ login ผิด (ดู DECISIONS.md หัวข้อ 9)
 - Webhook ตรวจด้วย signature (HMAC) ของ payment provider ไม่ใช้ JWT
 - Notification ใช้ Discord webhook, Email หรือ LINE Messaging API (LINE Notify ปิดบริการแล้วตั้งแต่ปี 2025)
 

@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 const schema = z.object({
   DATABASE_URL: z.url(),
+  /** ตัวนับการ login ผิด */
+  REDIS_URL: z.url().default('redis://127.0.0.1:6379'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().default(3001),
   /** origin ของเว็บที่ยอมให้ส่งคำสั่งเปลี่ยนข้อมูล คั่นด้วย comma */

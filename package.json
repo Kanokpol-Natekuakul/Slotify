@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel -r run \"/^dev/\"",
-    "db:up": "docker compose up -d --wait db",
+    "db:up": "docker compose up -d --wait db redis",
     "db:down": "docker compose down",
     "cli": "pnpm --silent --filter @slotify/cli start",
     "lint": "eslint .",

@@ -18,6 +18,7 @@
     "@slotify/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
+    "ioredis": "^6.1.1",
     "jose": "^6.3.1",
     "pg": "^8.23.1",
     "tsx": "^4.23.16",
